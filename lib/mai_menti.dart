@@ -1,6 +1,7 @@
 import 'menti_life_trail.dart';
 import 'menti_game_cue.dart';
 import 'menti_universe_scene.dart';
+import 'menti_universe_sound.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -936,6 +937,9 @@ class _MaiRhythmState extends State<_MaiRhythm> {
           ? s.rhythmMistake
           : (hu ? 'Találat!' : 'Correct!');
     });
+    if (game.phase != RhythmPhase.mistake) {
+      UniverseSoundScope.chimeOf(context)?.call();
+    }
     if (_ended) {
       unawaited(_save());
     } else if (game.phase == RhythmPhase.input) {
@@ -1006,6 +1010,11 @@ class _MaiRhythmState extends State<_MaiRhythm> {
     bool demo,
   ) {
     final s = appStrings(context);
+    IconData moveIcon(RhythmAction action) => switch (action) {
+      RhythmAction.stretch => Icons.unfold_more_outlined,
+      RhythmAction.left => Icons.arrow_back,
+      RhythmAction.right => Icons.arrow_forward,
+    };
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -1054,9 +1063,25 @@ class _MaiRhythmState extends State<_MaiRhythm> {
                     : (hu ? 'Jegyezd meg a sorrendet' : 'Remember the order'),
               ),
               for (final (index, action) in game.sequence.indexed)
-                Text(
-                  '${index + 1}. ${label(action)}',
-                  key: ValueKey('mai-cue-$index'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          moveIcon(action),
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${index + 1}. ${label(action)}',
+                          key: ValueKey('mai-cue-$index'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               FilledButton(
                 key: const ValueKey('mai-ready'),
@@ -1087,10 +1112,11 @@ class _MaiRhythmState extends State<_MaiRhythm> {
             ],
             if (!_ended)
               for (final action in RhythmAction.values)
-                OutlinedButton(
+                OutlinedButton.icon(
                   key: ValueKey('mai-hit-${action.name}'),
                   onPressed: () => _hit(action),
-                  child: Text(label(action)),
+                  icon: Icon(moveIcon(action)),
+                  label: Text(label(action)),
                 ),
             if (!_ended)
               Text(

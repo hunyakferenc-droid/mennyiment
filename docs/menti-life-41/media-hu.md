@@ -19,6 +19,6 @@ A döntési JSON tömb minden elemében szerepeljen az `id`, `lookId`, `sha256`,
 
 Futtasd a `python tool/promote_life_clips.py dontesek.json` parancsot az ellenőrzéshez. Az alkalmazáshoz add hozzá a `--apply` kapcsolót. Ez a hagyományos katalógust és a forráscsomagot módosítja helyben. Ellenőrizd a diffet, majd futtasd a `python tool/check_menti_life_media.py` és a Flutter teszteket.
 
-A 4.0 integritási ellenőrzése ezen a REVIEW ágon védi a normál katalógust is. A jóváhagyás külön, tulajdonosi médiastaging-változtatás, amelyben a katalógus módosítása tételesen megvizsgálható.
+A 4.0 integritási ellenőrzése védi az eredeti képeket és klipforrásokat. A normál katalógus önálló ellenőrzése csak névvel, dátummal, jogosultsági hivatkozással és egyező fájlujjlenyomattal rögzített bejegyzést fogad el.
 
 A TikTok-montázs és a korsómellékszereplő jóváhagyott forrásanyaga továbbra is hiányzik. Az új helyszínek környezeti illusztrációk. [4.0-s médiajegyzék](../menti-universe/audit-hu.md)

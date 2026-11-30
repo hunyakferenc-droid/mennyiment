@@ -12,5 +12,6 @@ Az 55-ös buildszám a REVIEW csomagé. A Play-verziókód foglaltságát a tula
 - [4.0.0+54 Android REVIEW](https://github.com/hunyakferenc-droid/mennyiment/actions/runs/46460397937/artifacts/15399696238)
 - [Média-jóváhagyás és előnézetek](media-hu.md)
 - [Társ és emlékezet](tars-hu.md)
+- [Vizuális és műszaki döntések](latvany-hu.md)
 
-Az Android csomagkezelő régebbi verzióra váltáskor visszautasíthatja a felültelepítést. A 4.0 visszaállításához készíts előbb JSON-mentést, mert a tesztcsomag eltávolítása törli helyi adatait. A Windows 4.0 külön mappában megőrizhető.
+Az Android csomagkezelő régebbi verzióra váltáskor vagy eltérő CI-tesztaláírás esetén visszautasíthatja a felültelepítést. A 4.0 visszaállításához készíts előbb JSON-mentést, mert a tesztcsomag eltávolítása törli helyi adatait. A Windows 4.0 külön mappában megőrizhető. Egy Chrome-profilban a két verzió ugyanazt a helyi címet és böngészőtárat használja. Váltás előtt állítsd le az előző kiszolgálót, és készíts JSON-mentést.

@@ -35,6 +35,12 @@ async function metrics(page) {
     .map(item => [item.name, item.value]));
 }
 
+async function capture(page, name) {
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(750);
+  await page.screenshot({path: path.join(output, name + '.png')});
+}
+
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({
@@ -102,7 +108,7 @@ async function metrics(page) {
       const homeReadyMs = Date.now() - start;
       // Let the welcome clip return to the unchanged portrait.
       await page.waitForTimeout(4100);
-      await page.screenshot({path: path.join(output, key + '-otthon.png')});
+      await capture(page, key + '-otthon');
       const current = await metrics(page);
       await tap(page, pet);
       await page.waitForTimeout(1800);
@@ -115,17 +121,17 @@ async function metrics(page) {
         await page.screenshot({path: path.join(output, key + '-chat-error.png')});
         throw new Error(await page.locator('body').ariaSnapshot(), {cause: error});
       }
-      await page.screenshot({path: path.join(output, key + '-beszelgetes.png')});
+      await capture(page, key + '-beszelgetes');
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       await tap(page, role(page, 'tab', hu ? 'Világ' : 'World'));
-      await page.screenshot({path: path.join(output, key + '-terkep.png')});
+      await capture(page, key + '-terkep');
       const forest = role(page, 'button', hu ? /Kalanderdő/ : /Adventure Woods/);
       await tap(page, forest);
-      await page.screenshot({path: path.join(output, key + '-kaland.png')});
+      await capture(page, key + '-kaland');
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       const observatory = role(page, 'button', hu ? /Csillagpark/ : /Starlight Park/);
       await tap(page, observatory);
-      await page.screenshot({path: path.join(output, key + '-csillagpark.png')});
+      await capture(page, key + '-csillagpark');
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       await tap(page, role(page, 'tab', hu ? 'Játék' : 'Play'));
       await tap(page, role(page, 'button', hu ? /Csillagfutam/ : /Star Run/));
@@ -136,7 +142,7 @@ async function metrics(page) {
         await page.keyboard.press(move % 2 === 0 ? 'ArrowLeft' : 'ArrowRight');
         await page.waitForTimeout(450);
       }
-      await page.screenshot({path: path.join(output, key + '-jatek.png')});
+      await capture(page, key + '-jatek');
       await role(page, 'button', hu ? 'Új menet' : 'Play again').waitFor({state: 'visible',timeout: 45000});
       const saved = await page.evaluate(key => localStorage.getItem(key), pref('drinks_v1'));
       assert.equal(saved, fixture[pref('drinks_v1')]);

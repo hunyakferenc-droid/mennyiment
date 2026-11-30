@@ -1,6 +1,6 @@
 # Menti helyi társa
 
-A beszélgetésnek öt, választható stílusa és 200 magyar–angol mondatpárja van. A szöveges bevitel helyben témát választ. A rövid összefoglaló az adott munkamenet témáit és utolsó beírt mondatokat adja vissza. A beszélgetés szövege memóriában marad, és törölhető vagy kilépéssel eldobható. A kedvelt megszólítás, kedvenc játék és személyes cél kifejezett mentés után tárolódik. Az emlékezet kikapcsolása és mentése törli ezeket. Az export és visszaállítás a meglévő JSON-szerződésbe illeszkedik.
+A beszélgetésnek öt, választható stílusa és 200 magyar–angol mondatpárja van. A szöveges bevitel helyben témát választ. A rövid összefoglaló az adott munkamenet témáit és utolsó beírt mondatokat adja vissza. A beszélgetés szövege memóriában marad, és törölhető vagy kilépéssel eldobható. A kedvelt megszólítás, kedvenc játék, személyes cél, korábbi tevékenység és saját feljegyzés kifejezett mentés után tárolódik. A kommunikációs stílus külön beállításként marad elérhető. Az emlékezet kikapcsolása és mentése törli ezeket. Az export és visszaállítás a meglévő JSON-szerződésbe illeszkedik.
 
 A platform felolvasószolgáltatása Androidon a telepített, hálózatot nem igénylő TTS-hangokat és Chrome-on a helyiként jelölt Web Speech-hangokat keresi. A beszéd kérésre indul, a felület elhagyásakor leáll. A hangszín és az elérhető nyelvek függnek a telepített platformhangoktól.
 

@@ -1,5 +1,6 @@
 import 'menti_game_cue.dart';
 import 'menti_universe_scene.dart';
+import 'menti_universe_sound.dart';
 
 import 'dart:async';
 import 'dart:math';
@@ -104,6 +105,7 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
         _practice = index != 0;
         _failedPractice = _practice;
       });
+      if (!_practice) UniverseSoundScope.chimeOf(context)?.call();
       return;
     }
     if (_phase != _MemoryPhase.input) return;
@@ -121,6 +123,7 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
         _passed = true;
       }
     });
+    UniverseSoundScope.chimeOf(context)?.call();
     if (_passed && _phase == _MemoryPhase.result) unawaited(_save());
   }
 
