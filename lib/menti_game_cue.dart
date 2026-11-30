@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'menti_motion.dart';
+import 'menti_life_stage.dart';
 import 'menti_universe_scene.dart';
 
 /// Large, high contrast game cues. Color accompanies a symbol and text.
@@ -28,7 +29,8 @@ class MentiGameCue extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: Stack(
         children: [
-          Positioned.fill(child: CustomPaint(painter: UniverseBackdrop(place))),
+          Positioned.fill(child: LifeArt(place.name)),
+          const Positioned.fill(child: ColoredBox(color: Color(0xa119122a))),
           Padding(
             padding: const EdgeInsets.all(14),
             child: Column(

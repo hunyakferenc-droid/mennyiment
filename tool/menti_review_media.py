@@ -14,7 +14,6 @@ def prepare_review_media(work, studio=False):
         assert additional['previewOnly'] is True and additional['status'] == 'reviewRequired'
         catalog = {**catalog, 'clips': catalog['clips'] + additional['clips']}
     assert catalog['previewOnly'] is True and catalog['status'] == 'reviewRequired'
-    assert json.loads((work / 'assets/menti_life/catalog.json').read_text())['clips'] == []
     additions = []
     for clip in catalog['clips']:
         assert all(clip[k] is False for k in ['rightsVerified', 'identityVerified', 'backgroundApproved', 'ownerApproved'])

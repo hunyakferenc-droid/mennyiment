@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'menti_life_constellations.dart';
+import 'menti_life_dialogue.dart';
+import 'menti_life_stage.dart';
 import 'menti_universe_sound.dart';
 
 import 'package:flutter/material.dart';
@@ -86,6 +91,9 @@ class UniverseVisit extends StatefulWidget {
     this.home = false,
     this.name = 'Menti',
     this.now,
+    this.roomObjects = const [],
+    this.onChat,
+    this.returning = false,
   });
 
   final UniversePlace place;
@@ -93,6 +101,9 @@ class UniverseVisit extends StatefulWidget {
   final bool home;
   final String name;
   final DateTime? now;
+  final List<LifeHotspot> roomObjects;
+  final VoidCallback? onChat;
+  final bool returning;
 
   @override
   State<UniverseVisit> createState() => _UniverseVisitState();
@@ -104,11 +115,42 @@ class _UniverseVisitState extends State<UniverseVisit> {
   int _turn = 0, _lastLocalPresentation = 0;
   bool _lamp = false;
   bool _decorated = false;
+  Timer? _time;
+  LifeDialogue? _dialogue;
+  LifeTone _tone = LifeTone.friendly;
+  final _greetings = <(LifeTopic, bool), String>{};
 
   @override
   void initState() {
     super.initState();
-    if (widget.home) _loadDecoration();
+    if (widget.home) {
+      _loadDecoration();
+      _loadLife();
+      _time = Timer.periodic(
+        const Duration(minutes: 1),
+        (_) => setState(() {}),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _time?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadLife() async {
+    try {
+      final dialogue = await LifeDialogue.load();
+      final profile = await LifeProfile.read();
+      if (!mounted) return;
+      setState(() {
+        _dialogue = dialogue;
+        _tone = profile.tone;
+      });
+    } catch (_) {
+      // The original greeting stays available when preferences cannot be read.
+    }
   }
 
   Future<void> _loadDecoration() async {
@@ -144,7 +186,16 @@ class _UniverseVisitState extends State<UniverseVisit> {
   Widget build(BuildContext context) {
     final code = appStrings(context).localeName;
     final hu = code == 'hu';
-    final hour = (widget.now ?? DateTime.now()).hour;
+    final light = LifeDaylight.at(widget.now ?? DateTime.now());
+    final topic = widget.returning
+        ? LifeTopic.returning
+        : LifeTopic.greeting(light);
+    final greeting = _dialogue == null
+        ? null
+        : _greetings.putIfAbsent((
+            topic,
+            hu,
+          ), () => _dialogue!.reply(topic, _tone, hu));
     final place = widget.place;
     final caption = _turn == 0 && !widget.home
         ? switch (place) {
@@ -162,6 +213,8 @@ class _UniverseVisitState extends State<UniverseVisit> {
                   : 'The games are ready. Fancy a round?',
             UniversePlace.home => widget.name,
           }
+        : _turn == 0 && greeting != null
+        ? greeting
         : _turn == 0 && widget.name != 'Menti'
         ? (hu
               ? 'Szia, itt ${widget.name}! Merre induljunk?'
@@ -195,18 +248,45 @@ class _UniverseVisitState extends State<UniverseVisit> {
     };
     final session = widget.home ? MentiAnimationScope.of(context)?.home : null;
     void touch() => _speak(CompanionPrompt.touch, MentiLifeReaction.wink);
-    Widget scene(String dialogue) => UniverseScene(
+    Widget scene(String dialogue) => LifeStage(
       place: place,
       decorated: _decorated,
-      night: (hour < 7 || hour >= 18) != _lamp,
-      reaction: _turn,
-      caption: dialogue,
-      onCharacter: touch,
+      light: light,
+      lamp: _lamp,
+      activity: _turn,
+      dialogue: dialogue,
+      onTalk: touch,
+      hotspots: [
+        LifeHotspot(
+          'universe-object',
+          const Alignment(-.96, -.27),
+          object,
+          label,
+          () {
+            if (widget.home) _lamp = !_lamp;
+            _speak(prompt, reaction);
+          },
+        ),
+        ...widget.roomObjects,
+        if (place == UniversePlace.observatory)
+          LifeHotspot(
+            'life-telescope-sky',
+            const Alignment(.96, -.30),
+            Icons.travel_explore,
+            hu ? 'Csillagképek felfedezése' : 'Explore the constellations',
+            () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LifeConstellations(),
+              ),
+            ),
+          ),
+      ],
       character: MentiCurrentAvatar(
         key: ValueKey(widget.home ? 'home-menti' : 'universe-visitor'),
         onTap: touch,
         legacyChild: const SizedBox.shrink(),
-        size: (MediaQuery.sizeOf(context).width * .49).clamp(132.0, 220.0),
+        size: (MediaQuery.sizeOf(context).width * (widget.home ? .54 : .43))
+            .clamp(126.0, 225.0),
         reaction: _turn == 0 ? null : 'personality',
       ),
     );
@@ -234,15 +314,13 @@ class _UniverseVisitState extends State<UniverseVisit> {
           spacing: 8,
           runSpacing: 6,
           children: [
-            OutlinedButton.icon(
-              key: const ValueKey('universe-object'),
-              onPressed: () {
-                if (widget.home) _lamp = !_lamp;
-                _speak(prompt, reaction);
-              },
-              icon: Icon(object),
-              label: Text(label),
-            ),
+            if (widget.onChat != null)
+              FilledButton.tonalIcon(
+                key: const ValueKey('life-open-chat'),
+                onPressed: widget.onChat,
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: Text(hu ? 'Beszélgess Mentivel' : 'Chat with Menti'),
+              ),
             if (widget.home)
               OutlinedButton.icon(
                 onPressed: () =>

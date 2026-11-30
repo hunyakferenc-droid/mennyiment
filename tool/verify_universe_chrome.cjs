@@ -106,7 +106,12 @@ async function metrics(page) {
       await tap(page, pet);
       await page.waitForTimeout(1800);
       const clips = [...initialMotion, ...await page.evaluate(() => window.mentiClips)];
+      await tap(page, role(page, 'button', hu ? 'Beszélgess Mentivel' : 'Chat with Menti'));
+      await tap(page, role(page, 'button', hu ? 'Játékötlet' : 'Game idea'));
+      await page.screenshot({path: path.join(output, key + '-beszelgetes.png')});
+      await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       await tap(page, role(page, 'tab', hu ? 'Világ' : 'World'));
+      await page.screenshot({path: path.join(output, key + '-terkep.png')});
       const forest = role(page, 'button', hu ? /Kalanderdő/ : /Adventure Woods/);
       await tap(page, forest);
       await page.screenshot({path: path.join(output, key + '-kaland.png')});
@@ -131,7 +136,7 @@ async function metrics(page) {
       assert.deepEqual(errors, []);
       const recording = page.video() && await page.video().path();
       await context.close();
-      if (recording) fs.renameSync(recording, path.join(output, 'MennyiMent-4.0-bemutato.webm'));
+      if (recording) fs.renameSync(recording, path.join(output, 'MennyiMent-4.1-bemutato.webm'));
       evidence.runs.push({ lang, family, width, homeReadyMs, memory: current, offlineRun: true, journalPreserved: true,
         build,
         externalRequests, clips: [...new Set(clips.map(clip => clip.src.split('/').at(-1)))] });

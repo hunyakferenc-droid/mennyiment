@@ -40,6 +40,15 @@ void main() {
     }
 
     await tap('universe-character-tap');
+    await tap('life-open-chat', scroll: true);
+    await t.enterText(
+      find.byKey(const ValueKey('life-chat-input')),
+      'a game idea',
+    );
+    await tap('life-chat-send');
+    expect(find.text('a game idea'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
     await tap('nav-world');
     await tap('universe-place-observatory');
     await tap('universe-object', scroll: true);
@@ -89,7 +98,16 @@ void main() {
     await t.pumpAndSettle();
 
     await tap('universe-star-run', scroll: true);
-    await t.tap(find.byKey(const ValueKey('star-run-start')));
+    final start = find.byKey(const ValueKey('star-run-start'));
+    if (start.hitTestable().evaluate().isEmpty) {
+      await t.scrollUntilVisible(
+        start,
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.ensureVisible(start);
+    }
+    await t.tap(start);
     await t.pump();
     // Advance the actual frame loop, including several spawn/collision waves.
     for (var frame = 0; frame < 520; frame++) {

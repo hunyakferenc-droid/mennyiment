@@ -1,3 +1,7 @@
+import 'menti_life_cinema.dart';
+import 'menti_life_chat.dart';
+import 'menti_life_stage.dart';
+import 'menti_club_store.dart';
 import 'menti_universe_sound.dart';
 import 'menti_universe.dart';
 import 'menti_universe_scene.dart';
@@ -1005,14 +1009,50 @@ void updateMentiMessage(MentiMood mood) {
   );
 
   int _universeTab = 0;
+  int _homeReturns = 0;
+  Future<int?>? _mapProgress;
+
+  Future<int?> _readMapProgress() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final week = MentiClubStore.decodeForKey(
+        MentiClubStore.adventureWeekKey, prefs.get(MentiClubStore.adventureWeekKey),
+      ).days.length;
+      final journey = MentiClubStore.decodeForKey(
+        MentiClubStore.journeyKey, prefs.get(MentiClubStore.journeyKey),
+      ).days.length;
+      return week < 7 ? week : week + journey;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _openLifeChat() => Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => MentiLifeChat(
+      onPlay: () => _goTo(3),
+      onJourney: () => _openUniversePlace(UniversePlace.forest),
+    ),
+  ));
+
+  void _openRoomCinema() => Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => const LifeCinema(),
+  ));
 
   void _goTo(int index) {
     if (_universeTab == index) return;
-    setState(() => _universeTab = index);
+    setState(() {
+      _universeTab = index;
+      if (index == 0) _homeReturns++;
+      if (index == 1) _mapProgress = _readMapProgress();
+    });
     if (index == 0) _loadReflections();
   }
 
-  void _openUniversePlace(UniversePlace place) {
+  Future<void> _openUniversePlace(UniversePlace place) async {
+    if (place == UniversePlace.home) {
+      _goTo(0);
+      return;
+    }
     final s = appStrings(context);
     final hu = s.localeName == 'hu';
     final content = switch (place) {
@@ -1031,12 +1071,15 @@ void updateMentiMessage(MentiMood mood) {
       ],
       UniversePlace.home => <Widget>[],
     };
-    Navigator.of(context).push(MaterialPageRoute<void>(
+    await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (context) => Scaffold(
         appBar: AppBar(title: Text(place.title(context))),
         body: UniverseVisit(place: place, actions: content),
       ),
     ));
+    if (mounted && _universeTab == 1) {
+      setState(() { _mapProgress = _readMapProgress(); });
+    }
   }
 
   void _settings() => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -1090,24 +1133,11 @@ void updateMentiMessage(MentiMood mood) {
         session?.visibility(_universeTab == 0 && (route?.isCurrent ?? true));
       }
     });
-    final places = [
-      for (final place in UniversePlace.values.skip(1))
-        UniverseAction(
-          key: ValueKey('universe-place-${place.name}'),
-          icon: place.icon,
-          tint: place.palette(true).$3,
-          title: place.title(context),
-          subtitle: switch (place) {
-            UniversePlace.forest => hu ? 'A 28 állomásos kaland útvonala' : 'Follow the 28-stop journey',
-            UniversePlace.observatory => hu ? 'Távcső és közérzetnapló' : 'Telescope and wellbeing journal',
-            UniversePlace.arcade => hu ? 'Ritmus, minták és csillaggyűjtés' : 'Rhythm, patterns and star collecting',
-            UniversePlace.home => null,
-          },
-          onTap: () => _openUniversePlace(place),
-        ),
-    ];
     final page = switch (_universeTab) {
-      1 => UniversePage(children: places),
+      1 => FutureBuilder<int?>(
+        future: _mapProgress,
+        builder: (_, snapshot) => LifeWorldMap(open: _openUniversePlace, progress: snapshot.data),
+      ),
       2 => UniversePage(children: [
         if (adult && _journalReady && _journalSnapshot != null)
           _universeDiarySummary(context),
@@ -1148,6 +1178,28 @@ void updateMentiMessage(MentiMood mood) {
       _ => UniverseVisit(
         place: UniversePlace.home,
         home: true,
+        returning: _homeReturns > 0,
+        onChat: _openLifeChat,
+        roomObjects: [
+          LifeHotspot('room-shelf', const Alignment(-.97, -.82), Icons.workspace_premium,
+            hu ? 'Emlékpolc' : 'Memory shelf', _openMentiProgress),
+          LifeHotspot('room-sofa', const Alignment(-.80, .25), Icons.weekend_outlined,
+            hu ? 'Beszélgetés a kanapén' : 'Chat on the sofa', _openLifeChat),
+          LifeHotspot('room-calendar', const Alignment(.23, -.88), Icons.event_outlined,
+            hu ? 'Naptár és napi kaland' : 'Calendar and daily adventure',
+            () => _openUniversePlace(UniversePlace.forest)),
+          LifeHotspot('room-door', const Alignment(.99, -.94), Icons.door_front_door_outlined,
+            hu ? 'Ajtó a világba' : 'Door to the world', () => _goTo(1)),
+          LifeHotspot('room-wardrobe', const Alignment(.53, -.32), Icons.checkroom,
+            hu ? 'Ruhásszekrény' : 'Wardrobe', _openCharacterSetup),
+          LifeHotspot('room-tv', const Alignment(.99, .04), Icons.tv,
+            hu ? 'Televízió és jelenetek' : 'TV and scenes', _openRoomCinema),
+          LifeHotspot('room-console', const Alignment(.70, .58), Icons.sports_esports,
+            hu ? 'Játékkonzol' : 'Game console', () => _goTo(3)),
+          if (adult && _journalReady)
+            LifeHotspot('room-savings', const Alignment(.99, .92), Icons.savings_outlined,
+              hu ? 'Persely és megtakarítások' : 'Piggy bank and savings', _openSavingsGoals),
+        ],
         name: MentiIdentityScope.of(context)?.profile.name ?? _characterName,
         actions: [
           if (adult) FilledButton.icon(

@@ -1,3 +1,4 @@
+import 'menti_life_dialogue.dart' show LifeProfile;
 import 'menti_universe_sound.dart' show universeMuteKey, universeVolumeKey;
 import 'menti_star_run.dart' show starRunRecordKey;
 import 'dart:convert';
@@ -243,6 +244,7 @@ void validateRestoreValue(String key, Object value) {
   if (key == MentiIdentityStore.key) { MentiIdentityDocument.decode(value); return; }
   const lists = {'mennyiment_favorites_v1', 'mennyiment_reflection_days_v1',
     'mennyiment_menti_rewards_v1'};
+  if (key == LifeProfile.key) { LifeProfile.decode(value); return; }
   if (key == universeVolumeKey) { require(value is double && value >= 0 && value <= 1); return; }
   const bools = {universeMuteKey, 'mennyiment_reduce_motion_v1', 'mennyiment_character_setup_complete_v1'};
   if (key == starRunRecordKey) { require(value is int && value >= 0); return; }

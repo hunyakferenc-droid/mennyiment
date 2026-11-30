@@ -1,4 +1,4 @@
-"""Replace the pinned 3.8 REVIEW with a same-key 4.0 REVIEW on a CI emulator."""
+"""Replace the pinned 4.0 REVIEW with a same-key 4.1 REVIEW on a CI emulator."""
 import argparse
 import hashlib
 import json
@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 
 from android33_device_ui import DeviceUI, REVIEW, adb, prefs, require_emulator
 
-BASE = '5882c1e9d3ed5187c8cb967892b2111501831a69'
+BASE = 'f82cb8dfd4116a4adc5724aa4071a4c448b30cbc'
 ROOT = Path(__file__).resolve().parents[1]
 XML = 'shared_prefs/FlutterSharedPreferences.xml'
 
@@ -23,13 +23,14 @@ def fixture():
     return {
         'mennyiment_locale_v1': 'en',
         'mennyiment_reduce_motion_v1': True,
+        'mennyiment_universe_mute_v1': True,
         'mennyiment_access_v1': {'version': 1, 'audience': 'adult', 'complete': True},
         'mennyiment_complete_look_v1': {
             'version': 2, 'active': True, 'look': 'girl-base-v1',
             'acquired': ['future:kept'], 'announced': [],
         },
         'mennyiment_drinks_v1': [{
-            'name': '3.8 upgrade fixture', 'ml': 250, 'percent': 0,
+            'name': '4.0 upgrade fixture', 'ml': 250, 'percent': 0,
             'time': '2026-11-01T12:00:00', 'priceFt': 0, 'future': 'keep',
         }],
         'mennyiment_menti_xp_v2': {'xp': 10, 'days': [day], 'completed': []},
@@ -85,32 +86,32 @@ def main():
     require_emulator()
     ui = DeviceUI(args.evidence)
     subprocess.run(['git', 'fetch', '--depth=1', 'origin', BASE], cwd=ROOT, check=True)
-    with tempfile.TemporaryDirectory(prefix='mennyiment-38-upgrade-') as temp:
+    with tempfile.TemporaryDirectory(prefix='mennyiment-40-upgrade-') as temp:
         source = Path(temp) / 'source'
         output = Path(temp) / 'apk'
         subprocess.run(['git', 'worktree', 'add', '--detach', source, BASE], cwd=ROOT, check=True)
         try:
             subprocess.run([
-                'python3', 'tool/build_menti_alive_preview.py', '--home', '--daily',
+                'python3', 'tool/build_menti_alive_preview.py', '--home', '--universe',
                 '--platform', 'apk', '--output', output,
             ], cwd=source, check=True)
             baseline = output / 'app-debug.apk'
             baseline_hash = digest(baseline)
             adb('install', baseline)
-            assert 'versionName=3.8.0' in package_info()
+            assert 'versionName=4.0.0' in package_info()
             protected = seed_legacy()
             ui.start(REVIEW)
-            ui.visible('Today with Menti')
-            ui.screen('3.8-before')
-            capture_performance(args.evidence, '3.8')
+            ui.visible('Menti’s home')
+            ui.screen('4.0-before')
+            capture_performance(args.evidence, '4.0')
             ui.stop(REVIEW)
             before = prefs(REVIEW)
             adb('install', '-r', args.candidate.resolve())
-            assert 'versionName=4.0.0' in package_info()
+            assert 'versionName=4.1.0' in package_info()
             ui.start(REVIEW)
             ui.visible('Menti’s home')
-            ui.screen('4.0-after')
-            capture_performance(args.evidence, '4.0')
+            ui.screen('4.1-after')
+            capture_performance(args.evidence, '4.1')
             ui.stop(REVIEW)
             after = prefs(REVIEW)
             assert all(after[key] == before[key] for key in protected), 'A legacy value changed'

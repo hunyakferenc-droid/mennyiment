@@ -1,3 +1,4 @@
+import 'menti_life_trail.dart';
 import 'menti_game_cue.dart';
 import 'menti_universe_scene.dart';
 
@@ -533,6 +534,51 @@ class _MaiMentiState extends State<MaiMenti> with WidgetsBindingObserver {
                 ),
               ],
               if (completed < 28 && !available) Text(s.adventureNoPenalty),
+              if (widget.view != MaiMentiView.full)
+                LifeTrail(
+                  completed: completed,
+                  titles: [
+                    for (final chapter in _chapters)
+                      for (final station in chapter) station.title(hu),
+                  ],
+                  onInspect: (index) => showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (sheet) => SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 3, 20, 22),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              _chapters[index ~/ 7][index % 7].title(hu),
+                              style: Theme.of(sheet).textTheme.titleLarge,
+                            ),
+                            if (index < completed)
+                              Text(
+                                DateFormat.yMMMd(s.localeName)
+                                    .format(parseClubDay(dates[index])),
+                              ),
+                            if (index == completed && !available)
+                              Text(s.adventureNoPenalty),
+                            if (index == completed && available)
+                              FilledButton(
+                                onPressed: () {
+                                  Navigator.pop(sheet);
+                                  Navigator.pop(context);
+                                  unawaited(_startAdventure());
+                                },
+                                child: Text(
+                                  hu ? 'Kaland indítása' : 'Start adventure',
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               for (final (weekIndex, stations) in _chapters.indexed)
                 ExpansionTile(
                   initiallyExpanded: weekIndex == (summary ?? chapter),
