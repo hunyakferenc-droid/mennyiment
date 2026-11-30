@@ -96,7 +96,28 @@ void main() {
     await t.ensureVisible(target);
     await t.enterText(target, '65000');
     await tap('savings-save-goal', scroll: true);
-    expect(find.text('Cabin trip'), findsOneWidget);
+    final goal = find.text('Cabin trip');
+    for (var attempt = 0; attempt < 30; attempt++) {
+      if (prefs
+              .getString('mennyiment_savings_goals_v1')
+              ?.contains('Cabin trip') ==
+          true) {
+        break;
+      }
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      prefs.getString('mennyiment_savings_goals_v1'),
+      contains('Cabin trip'),
+    );
+    if (goal.evaluate().isEmpty) {
+      await t.scrollUntilVisible(
+        goal,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+    expect(goal, findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
     await tap('nav-world');
