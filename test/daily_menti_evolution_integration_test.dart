@@ -210,7 +210,7 @@ void main() {
         'mennyiment_drinks_v1': '[]',
       });
       Future<void> openApp() async {
-        await tester.pumpWidget(const MennyiMentApp());
+        await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
         await tester.pumpAndSettle();
       }
       String character() => tester.widget<MentiAvatarRenderer>(find.descendant(

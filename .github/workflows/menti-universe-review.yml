@@ -31,10 +31,21 @@ jobs:
       - name: Verify Flutter and preservation
         run: |
           git diff --check HEAD^ HEAD
-          git diff --exit-code 5882c1e9d3ed5187c8cb967892b2111501831a69 HEAD -- assets lib/assets tool/menti_alive/review_assets tool/menti_animation_studio/review_assets
+          git diff --exit-code --diff-filter=DMRT 5882c1e9d3ed5187c8cb967892b2111501831a69 HEAD -- assets lib/assets tool/menti_alive/review_assets tool/menti_animation_studio/review_assets
           flutter pub get
           flutter analyze --no-pub
           flutter test --no-pub --concurrency=2 --reporter expanded
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
       - name: Build offline Windows/Chrome REVIEW
         run: |
           python3 tool/build_menti_alive_preview.py --home --universe --platform web --output build/universe-web
@@ -44,6 +55,54 @@ jobs:
           name: MennyiMent-4.0-Windows-REVIEW
           path: build/MennyiMent-4.0-Windows-REVIEW.zip
           if-no-files-found: error
+
+  windows:
+    needs: web
+    runs-on: windows-2025
+    timeout-minutes: 22
+    env:
+      MENTI_RECORD_VIDEO: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: MennyiMent-4.0-Windows-REVIEW
+          path: build/download
+      - name: Test ZIP launcher, languages, offline and video in Chrome
+        shell: powershell
+        run: |
+          Expand-Archive -LiteralPath 'build/download/MennyiMent-4.0-Windows-REVIEW.zip' -DestinationPath 'build/extracted'
+          $env:CHROME_BIN = Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
+          npm install --prefix "$env:RUNNER_TEMP/menti-playwright" playwright@1.58.2
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright install failed' }
+          $env:PLAYWRIGHT_MODULE_PATH = "$env:RUNNER_TEMP/menti-playwright/node_modules/playwright"
+          node "$env:PLAYWRIGHT_MODULE_PATH/cli.js" install ffmpeg
+          if ($LASTEXITCODE -ne 0) { throw 'Recorder install failed' }
+          $env:MENTI_EVIDENCE_DIR = Join-Path (Get-Location).Path 'build/windows-evidence'
+          $server = Start-Process -FilePath 'cmd.exe' -ArgumentList '/d','/c','INDITAS.cmd' -WorkingDirectory (Join-Path (Get-Location).Path 'build/extracted') -PassThru
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 120; $i++) {
+              try {
+                $response = Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:7357/build-info.txt'
+                if ($response.Content.Contains($env:GITHUB_SHA)) { $ready = $true; break }
+              } catch {}
+              Start-Sleep -Milliseconds 500
+            }
+            if (!$ready) { throw 'The extracted launcher did not serve the expected commit' }
+            node tool/verify_universe_chrome.cjs
+            if ($LASTEXITCODE -ne 0) { throw 'Universe Chrome check failed' }
+          } finally {
+            & taskkill.exe /PID $server.Id /T /F | Out-Null
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MennyiMent-4.0-Windows-Chrome-evidence
+          path: build/windows-evidence/
+          if-no-files-found: warn
 
   android:
     runs-on: ubuntu-24.04

@@ -50,6 +50,7 @@ flutter:
         - asset: assets/fonts/menti_emoji/NotoColorEmoji.ttf
 
   assets:
+    - assets/universe/chime.mp4
     - assets/menti_life/catalog.json
     - assets/images/menti_complete/
     - assets/images/menti_complete/thumbs/

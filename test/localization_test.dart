@@ -129,7 +129,7 @@ void main() {
     'Default Hungarian, manual English and Hungarian survive app recreation',
     (tester) async {
       large(tester);
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await frames(tester);
       expect(find.text('Kezdőlap'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('language-menu')));
@@ -149,7 +149,7 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await frames(tester);
       expect(find.text('Home'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('language-menu')));
@@ -193,7 +193,7 @@ void main() {
         Locale('en', 'GB'),
       ];
       addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await frames(tester);
       expect(find.text('Home'), findsOneWidget);
       tester.binding.platformDispatcher.localesTestValue = const [Locale('de')];
@@ -212,7 +212,7 @@ void main() {
       AppLanguage.preferenceKey: 'en',
       'mennyiment_character_setup_complete_v1': true,
     });
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await frames(tester);
     expect(find.text('Home'), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('home-more-features')),300,scrollable:find.byType(Scrollable).first,maxScrolls:40);

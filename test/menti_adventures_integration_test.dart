@@ -55,7 +55,7 @@ void main() {
           'mennyiment_menti_xp_v2': xp,
           MentiIdentityStore.key: identity,
         });
-        await t.pumpWidget(const MennyiMentApp());
+        await t.pumpWidget(const MennyiMentApp(historicalHome: true));
         await t.pumpAndSettle();
         final prefs = await SharedPreferences.getInstance();
         final before = {for (final k in prefs.getKeys()) k: prefs.get(k)};
@@ -119,7 +119,7 @@ void main() {
         'mennyiment_locale_v1': 'en',
         'mennyiment_drinks_v1': '[]',
       });
-      await t.pumpWidget(const MennyiMentApp());
+      await t.pumpWidget(const MennyiMentApp(historicalHome: true));
       await t.pumpAndSettle();
       await tap(t, find.byKey(const ValueKey('open-adventures')));
       expect(find.byKey(const ValueKey('adventure-select-goal')), findsNothing);

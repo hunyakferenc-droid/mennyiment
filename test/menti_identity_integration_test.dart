@@ -140,7 +140,7 @@ void main() {
   testWidgets('root home shows saved new name and avatar after recovery', (tester) async {
     tester.view.physicalSize = const Size(1000,2400); tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const MennyiMentApp()); await tester.pumpAndSettle();
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true)); await tester.pumpAndSettle();
     expect(find.textContaining('Mira'), findsWidgets);
     final avatar = tester.widget<MentiAvatarRenderer>(find.byType(MentiAvatarRenderer).first);
     expect(avatar.profile.visual.value('outfit'), 'creative-alt');

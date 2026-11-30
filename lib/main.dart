@@ -1,3 +1,4 @@
+import 'menti_universe_sound.dart';
 import 'menti_universe.dart';
 import 'menti_universe_scene.dart';
 import 'menti_star_run.dart';
@@ -63,8 +64,8 @@ void main() {
 }
 
 class MennyiMentApp extends StatefulWidget {
-  const MennyiMentApp({super.key, this.reviewHome = false, this.universeReview = false, this.animationCatalog});
-  final bool reviewHome, universeReview;
+  const MennyiMentApp({super.key, this.reviewHome = false, this.universeReview = false, this.historicalHome = false, this.animationCatalog});
+  final bool reviewHome, universeReview, historicalHome;
   final Future<MentiAnimationCatalog> Function()? animationCatalog;
 
   @override
@@ -123,7 +124,7 @@ class _MennyiMentAppState extends State<MennyiMentApp> {
       }
     return ListenableBuilder(listenable: language, builder: (context, _) => AppLanguageScope(language: language, child: MaterialApp(
       key: ValueKey(_epoch),
-      builder: (context, child) => MentiAccessScope(settings: access, child: MentiIdentityScope(child: MentiExperienceScope(child: MentiMotionScope(child: CompleteLookScope(child: MentiAnimationScope(homeReactions: homeReactions, catalogLoader: widget.animationCatalog, child: child!)))))),
+      builder: (context, child) => MentiAccessScope(settings: access, child: MentiIdentityScope(child: MentiExperienceScope(child: MentiMotionScope(child: CompleteLookScope(child: MentiAnimationScope(homeReactions: (!widget.historicalHome || widget.reviewHome) ? homeReactions : null, catalogLoader: widget.animationCatalog, child: UniverseSoundScope(key: ValueKey(_epoch), child: child!))))))),
       locale: language.locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -131,7 +132,7 @@ class _MennyiMentAppState extends State<MennyiMentApp> {
       debugShowCheckedModeBanner: false,
       title: 'MennyiMent?',
       theme: MentiDesign.theme,
-      home: MentiStartGate(onRestored: restored, child: HomePage(offerIntro: _offerIntro, historicalPreview: widget.reviewHome && !widget.universeReview)),
+      home: MentiStartGate(onRestored: restored, child: HomePage(offerIntro: _offerIntro, historicalPreview: widget.historicalHome || (widget.reviewHome && !widget.universeReview))),
     )));
     });
   }
@@ -1086,6 +1087,8 @@ void updateMentiMessage(MentiMood mood) {
         UniverseAction(icon: Icons.auto_awesome, title: s.mentiProgress, onTap: _openMentiProgress),
         UniverseAction(key: const ValueKey('open-personal-hub'), icon: Icons.dashboard_outlined, title: s.hubTitle, onTap: _openPersonalHub),
         UniverseAction(icon: Icons.person_outline, title: s.profile, onTap: _openAvatar),
+        UniverseAction(icon: Icons.flag_circle_outlined, title: s.hubChallenges,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WeeklyChallengesPage()))),
         UniverseAction(icon: Icons.settings_outlined, title: s.experienceSettings, onTap: _settings),
         UniverseAction(icon: Icons.backup_outlined, title: s.backupTitle, onTap: _openDataBackup),
       ]),

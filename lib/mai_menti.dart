@@ -1,3 +1,6 @@
+import 'menti_game_cue.dart';
+import 'menti_universe_scene.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -837,7 +840,7 @@ class _MaiRhythmState extends State<_MaiRhythm> {
   bool _missedBeat = false;
   bool _early = false;
 
-  int get _secondsPerMove => widget.quickPattern ? 5 : 9;
+  int get _secondsPerMove => (widget.quickPattern ? 5 : 9) - (game.round - 1);
 
   @override
   void dispose() {
@@ -974,6 +977,16 @@ class _MaiRhythmState extends State<_MaiRhythm> {
                     : s.rhythmRound(game.round),
               ),
             ),
+            if (!_ended)
+              MentiGameCue(
+                place: UniversePlace.arcade,
+                icon: demo ? Icons.graphic_eq : Icons.timer_outlined,
+                label: demo
+                    ? (hu ? 'Figyeld a ritmust' : 'Watch the rhythm')
+                    : (hu ? 'Te jössz' : 'Your turn'),
+                beat: (game.phase, game.round, game.entered),
+                duration: demo ? null : Duration(seconds: _secondsPerMove),
+              ),
             if (demo) ...[
               Text(
                 hu

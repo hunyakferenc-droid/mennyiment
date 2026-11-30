@@ -1,3 +1,5 @@
+import 'menti_universe_sound.dart';
+
 import 'package:flutter/material.dart';
 
 import 'app_language.dart';
@@ -102,6 +104,7 @@ class _UniverseVisitState extends State<UniverseVisit> {
 
   void _speak(CompanionPrompt prompt, MentiLifeReaction reaction) {
     final session = MentiAnimationScope.of(context);
+    UniverseSoundScope.chimeOf(context)?.call();
     setState(() {
       _prompt = prompt;
       _turn++;

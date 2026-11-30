@@ -1,3 +1,5 @@
+import 'menti_universe_sound.dart';
+
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -116,6 +118,7 @@ class _MentiStarRunState extends State<MentiStarRun>
       _saveBest();
       return;
     }
+    final priorScore = _score;
     setState(() {
       _elapsed += dt;
       _spawn -= dt;
@@ -139,6 +142,15 @@ class _MentiStarRunState extends State<MentiStarRun>
         return object.y > 1.05;
       });
     });
+    if (_score > priorScore) _sound?.call();
+  }
+
+  VoidCallback? _sound;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sound = UniverseSoundScope.chimeOf(context);
   }
 
   Future<void> _saveBest() async {

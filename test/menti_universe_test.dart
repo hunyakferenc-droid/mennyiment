@@ -27,8 +27,11 @@ void main() {
       await tester.pumpWidget(const MennyiMentApp());
       await tester.pumpAndSettle();
       Future<void> tap(String key) async {
-        final target = find.byKey(ValueKey(key)).hitTestable();
+        final target = find.byKey(ValueKey(key));
         expect(target, findsOneWidget);
+        if (!key.startsWith('nav-')) await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        expect(target.hitTestable(), findsOneWidget);
         await tester.tap(target);
         await tester.pumpAndSettle();
       }
@@ -38,8 +41,8 @@ void main() {
         find.textContaining(language == 'hu' ? 'csengő' : 'doorbell'),
         findsOneWidget,
       );
+      await tap('nav-world');
       for (final place in ['forest', 'observatory', 'arcade']) {
-        await tap('nav-world');
         await tap('universe-place-$place');
         expect(find.byKey(const ValueKey('universe-visitor')), findsOneWidget);
         final object = find.byKey(const ValueKey('universe-object'));
@@ -52,6 +55,7 @@ void main() {
         await tap('universe-object');
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
+        expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
       }
       await tap('nav-journal');
       await tap('universe-diary-open');

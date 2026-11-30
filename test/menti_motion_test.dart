@@ -161,7 +161,7 @@ void main() {
         'mennyiment_character_style_v2': 'girl',
         'mennyiment_outfit_v2': 'legendary',
       });
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.byKey(const ValueKey('home-menu')));
@@ -203,7 +203,7 @@ void main() {
       addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
       dispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pumpAndSettle();
       expect(tester.hasRunningAnimations, isFalse);
       dispatcher.accessibilityFeaturesTestValue =

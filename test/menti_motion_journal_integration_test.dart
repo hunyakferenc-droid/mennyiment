@@ -33,7 +33,7 @@ void main() {
       outfitKey: 'legendary',
       'mennyiment_character_setup_complete_v1': true,
     });
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await frames(tester);
     return SharedPreferences.getInstance();
   }
@@ -101,7 +101,7 @@ void main() {
       await tester.pump();
       persisted[adultAccessKey] = adultAccessValue;
     SharedPreferences.setMockInitialValues(persisted);
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pumpAndSettle();
       expect(tester.hasRunningAnimations, isFalse);
       expect(

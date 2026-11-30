@@ -51,7 +51,7 @@ void main() {
         testWidgets('$locale home fits ${width}px at ${scale}x text', (tester) async {
           viewport(tester, width, scale);
           SharedPreferences.setMockInitialValues(seed(locale));
-          await tester.pumpWidget(const MennyiMentApp());
+          await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
           await tester.pumpAndSettle();
           final s = appStrings(tester.element(find.byType(HomePage)));
           expect(find.byType(HomeMentiCard),findsOneWidget);
@@ -87,7 +87,7 @@ void main() {
     testWidgets('$locale journal navigation is read-only and rejects duplicate pushes', (tester) async {
       viewport(tester, 320);
       SharedPreferences.setMockInitialValues(seed(locale));
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pumpAndSettle();
       final navigation = tester.widget<NavigationBar>(find.byType(NavigationBar));
       navigation.onDestinationSelected!(1);
@@ -127,7 +127,7 @@ void main() {
     testWidgets('$locale journal add returns to the existing picker', (tester) async {
       viewport(tester, 390);
       SharedPreferences.setMockInitialValues(seed(locale));
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('nav-journal')));
       await tester.pumpAndSettle();
@@ -143,7 +143,7 @@ void main() {
     testWidgets('$locale unreadable journal is not presented as an empty journal', (tester) async {
       viewport(tester, 390);
       SharedPreferences.setMockInitialValues(seed(locale, journal: '{broken'));
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pumpAndSettle();
       expect(find.byType(HomeStatTile), findsNothing);
       final nav = tester.widget<NavigationDestination>(find.byKey(const ValueKey('nav-journal')));
@@ -163,7 +163,7 @@ void main() {
     testWidgets('$locale unreadable XP shows retry without inventing a level', (tester) async {
       viewport(tester, 390);
       SharedPreferences.setMockInitialValues(seed(locale, experience: '{broken'));
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pumpAndSettle();
       expect(find.byType(HomeMentiCard), findsNothing);
       final s = appStrings(tester.element(find.byType(HomePage)));

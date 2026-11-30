@@ -54,7 +54,7 @@ void main() {
             }),
           });
           final prefs = await SharedPreferences.getInstance();
-          await tester.pumpWidget(const MennyiMentApp());
+          await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
           await frames(tester);
           expect(find.text('Teszt Menti • 4. szint'), findsOneWidget);
           // All animated views retain the saved family and outfit.
@@ -119,7 +119,7 @@ void main() {
         MentiCharacterProfile.nameKey: 'Régi név',
       });
       final prefs = await SharedPreferences.getInstance();
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await frames(tester);
       await tester.tap(find.byKey(const ValueKey('home-studio')));
       await frames(tester);

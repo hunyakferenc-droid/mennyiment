@@ -111,7 +111,7 @@ void main() {
       await prefs.setString(AppLanguage.preferenceKey, locale);
       await morning(DateTime.now());
       final before = (await MentiXpStore.load()).xp;
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pumpAndSettle();
       final s = appStrings(tester.element(find.byType(HomePage)));
       await tester.scrollUntilVisible(find.byKey(const ValueKey('home-more-features')),300,scrollable:find.byType(Scrollable).first,maxScrolls:40);

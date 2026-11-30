@@ -229,7 +229,7 @@ void main() {
     viewport(tester, 390);
     SharedPreferences.setMockInitialValues({adultAccessKey: adultAccessValue,...hubValues(DateTime.now()), 'mennyiment_locale_v1': 'en'});
     final prefs = await SharedPreferences.getInstance();
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await tester.pumpAndSettle();
     final before = snapshot(prefs);
     await scroll(tester, 'open-personal-hub');

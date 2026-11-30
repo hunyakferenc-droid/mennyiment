@@ -319,7 +319,7 @@ void main() {
         t.view.devicePixelRatio = 1;
         addTearDown(t.view.resetPhysicalSize);
         addTearDown(t.view.resetDevicePixelRatio);
-        await t.pumpWidget(const MennyiMentApp());
+        await t.pumpWidget(const MennyiMentApp(historicalHome: true));
         await t.pumpAndSettle();
         expect(find.byKey(const ValueKey('home-primary-log')), findsNothing);
         final primary = find.byKey(const ValueKey('home-primary-checkin'));

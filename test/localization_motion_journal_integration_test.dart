@@ -60,7 +60,7 @@ void main() {
       AppLanguage.preferenceKey: ?locale,
       MentiMotionSettings.preferenceKey: reduced,
     });
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await frames(tester);
     return SharedPreferences.getInstance();
   }
@@ -148,7 +148,7 @@ void main() {
       await dispose(tester);
       persisted[adultAccessKey] = adultAccessValue;
     SharedPreferences.setMockInitialValues(persisted);
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await frames(tester);
       await tester.pumpAndSettle();
       final reloaded = await SharedPreferences.getInstance();
