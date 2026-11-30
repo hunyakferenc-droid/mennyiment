@@ -59,26 +59,40 @@ void main() {
     expect(find.text('a game idea'), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
-    await tap('room-decor');
+    await tap('room-decor', scroll: true);
     await tap('room-decor-star-lamp', scroll: true);
     expect(find.text('In your room'), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
-    await tap('room-calendar');
-    await tap('room-event-try');
+    await tap('room-calendar', scroll: true);
+    await tap('room-event-try', scroll: true);
     expect(find.byType(BackButton), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
-    await tap('room-event-complete');
+    await tap('room-event-complete', scroll: true);
     expect(find.text('Today’s event completed.'), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
-    await tap('room-savings');
+    await tap('room-savings', scroll: true);
     await tap('savings-new-goal', scroll: true);
     final title = find.byKey(const ValueKey('savings-title'));
     final target = find.byKey(const ValueKey('savings-target'));
+    if (title.evaluate().isEmpty) {
+      await t.scrollUntilVisible(
+        title,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
     await t.ensureVisible(title);
     await t.enterText(title, 'Cabin trip');
+    if (target.evaluate().isEmpty) {
+      await t.scrollUntilVisible(
+        target,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
     await t.ensureVisible(target);
     await t.enterText(target, '65000');
     await tap('savings-save-goal', scroll: true);
