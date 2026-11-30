@@ -339,7 +339,11 @@ class _MaiMentiState extends State<MaiMenti> with WidgetsBindingObserver {
   Future<void> _play() async {
     final played = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => _MaiRhythm(record: _activeRecord, day: _now),
+        builder: (_) => _MaiRhythm(
+          record: _activeRecord,
+          day: _now,
+          returnToArcade: widget.view == MaiMentiView.arcade,
+        ),
       ),
     );
     if (!mounted) return;
@@ -821,8 +825,10 @@ class _MaiRhythm extends StatefulWidget {
     required this.day,
     this.adventureSave,
     this.quickPattern = false,
+    this.returnToArcade = false,
   });
   final bool quickPattern;
+  final bool returnToArcade;
   final Future<ClubSave> Function(int)? adventureSave;
   final DateTime day;
   final MentiClubStore record;
@@ -1103,6 +1109,8 @@ class _MaiRhythmState extends State<_MaiRhythm> {
                 child: Text(
                   widget.adventureSave != null
                       ? (hu ? 'Vissza a kalandhoz' : 'Back to the adventure')
+                      : widget.returnToArcade
+                      ? (hu ? 'Vissza a játékterembe' : 'Back to the Arcade')
                       : (hu ? 'Heti áttekintés' : 'Weekly overview'),
                 ),
               ),

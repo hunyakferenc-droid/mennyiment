@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:mennyiment/app_language.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../tool/menti_home_review.dart' as review;
@@ -46,6 +47,47 @@ void main() {
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
     await tap('nav-games');
+    await tap('mai-play', scroll: true);
+    final strings = appStrings(t.element(find.byType(AppBar)));
+    final rhythmButtons = {
+      strings.rhythmStretch: 'mai-hit-stretch',
+      strings.rhythmLeft: 'mai-hit-left',
+      strings.rhythmRight: 'mai-hit-right',
+    };
+    for (var round = 1; round <= 3; round++) {
+      final cues = [
+        for (var i = 0; i < round; i++)
+          t
+              .widget<Text>(find.byKey(ValueKey('mai-cue-$i')))
+              .data!
+              .split('. ')
+              .last,
+      ];
+      await tap('mai-ready', scroll: true);
+      for (final cue in cues) {
+        await tap(rhythmButtons[cue]!, scroll: true);
+      }
+    }
+    expect(find.text('Result: 3 / 3'), findsOneWidget);
+    await tap('mai-end-week', scroll: true);
+
+    await tap('mai-memory', scroll: true);
+    await tap('memory-symbol-0', scroll: true);
+    await t.tap(find.byKey(const ValueKey('memory-start')));
+    await t.pump();
+    final pattern = <int>[];
+    for (var i = 0; i < 3; i++) {
+      final cue = t.widget<Text>(find.byKey(const ValueKey('memory-cue'))).data;
+      pattern.add(['Circle', 'Triangle', 'Square'].indexOf(cue!));
+      await t.pump(const Duration(milliseconds: 950));
+    }
+    for (final symbol in pattern) {
+      await tap('memory-symbol-$symbol', scroll: true);
+    }
+    expect(find.text('Pattern matched!'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+
     await tap('universe-star-run', scroll: true);
     await t.tap(find.byKey(const ValueKey('star-run-start')));
     await t.pump();
