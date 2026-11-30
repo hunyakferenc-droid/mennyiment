@@ -352,6 +352,8 @@ void main() {
         page.onRestored!();
         await t.pumpAndSettle();
         expect(find.byType(DataBackupPage), findsNothing);
+        await tap(t, key('nav-journal'));
+        await tap(t, key('universe-diary-open'));
         await t.scrollUntilVisible(
           find.text('Restored sample'),
           180,
