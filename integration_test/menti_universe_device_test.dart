@@ -59,6 +59,32 @@ void main() {
     expect(find.text('a game idea'), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
+    await tap('room-decor');
+    await tap('room-decor-star-lamp', scroll: true);
+    expect(find.text('In your room'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await tap('room-calendar');
+    await tap('room-event-try');
+    expect(find.byType(BackButton), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await tap('room-event-complete');
+    expect(find.text('Today’s event completed.'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await tap('room-savings');
+    await tap('savings-new-goal', scroll: true);
+    final title = find.byKey(const ValueKey('savings-title'));
+    final target = find.byKey(const ValueKey('savings-target'));
+    await t.ensureVisible(title);
+    await t.enterText(title, 'Cabin trip');
+    await t.ensureVisible(target);
+    await t.enterText(target, '65000');
+    await tap('savings-save-goal', scroll: true);
+    expect(find.text('Cabin trip'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
     await tap('nav-world');
     await tap('universe-place-observatory');
     await tap('universe-object', scroll: true);
@@ -139,6 +165,14 @@ void main() {
     await tap('universe-diary-open');
     await prefs.reload();
     expect(prefs.getString('mennyiment_drinks_v1'), journal);
+    expect(
+      prefs.getString('mennyiment_life_complete_room_v1'),
+      contains('starLamp'),
+    );
+    expect(
+      prefs.getString('mennyiment_savings_goals_v1'),
+      contains('Cabin trip'),
+    );
     expect(t.takeException(), isNull);
   });
 }

@@ -1,0 +1,130 @@
+[
+  {
+    "file": "alive-review-welcome-v1.mp4",
+    "look": "boy-festival-v1",
+    "reaction": "welcome",
+    "sha256": "cab5518e6d50eba16ce1a2143c41d5eb3a7f50d2bd05e0f1b46009b8191029a0",
+    "dimensions": [
+      540,
+      720
+    ],
+    "codec": "h264",
+    "fps": "24/1",
+    "durationMs": 5042,
+    "silent": true,
+    "fullDecode": true,
+    "approval": "owner-and-rights-required"
+  },
+  {
+    "file": "alive-review-wink-v1.mp4",
+    "look": "boy-festival-v1",
+    "reaction": "wink",
+    "sha256": "9dd80a57cbcdceb50b88ed6db68bde8d3a60d660dc7109fd98db35bc63720d1b",
+    "dimensions": [
+      540,
+      720
+    ],
+    "codec": "h264",
+    "fps": "24/1",
+    "durationMs": 5042,
+    "silent": true,
+    "fullDecode": true,
+    "approval": "owner-and-rights-required"
+  },
+  {
+    "file": "alive-review-congratulation-v1.mp4",
+    "look": "boy-festival-v1",
+    "reaction": "congratulation",
+    "sha256": "9c215e3b9ffc428d6418ce595db24bb19e850b6442142881fb653546c33662d0",
+    "dimensions": [
+      540,
+      720
+    ],
+    "codec": "h264",
+    "fps": "24/1",
+    "durationMs": 5042,
+    "silent": true,
+    "fullDecode": true,
+    "approval": "owner-and-rights-required"
+  },
+  {
+    "file": "alive-review-girl-base-thinking-v1.mp4",
+    "look": "girl-base-v1",
+    "reaction": "thinking",
+    "sha256": "3dcc9dd727bcf90d2153c5dae4418cb4234844b8176f2b7a8bcc6965c310331d",
+    "dimensions": [
+      540,
+      720
+    ],
+    "codec": "h264",
+    "fps": "24/1",
+    "durationMs": 5042,
+    "silent": true,
+    "fullDecode": true,
+    "approval": "owner-and-rights-required"
+  },
+  {
+    "file": "alive-review-neutral-base-welcome-v1.mp4",
+    "look": "neutral-base-v1",
+    "reaction": "welcome",
+    "sha256": "30c671767bfcd80618703de6701288b5a9c5a53e351048364f1e22887c257fac",
+    "dimensions": [
+      540,
+      720
+    ],
+    "codec": "h264",
+    "fps": "24/1",
+    "durationMs": 5042,
+    "silent": true,
+    "fullDecode": true,
+    "approval": "owner-and-rights-required"
+  },
+  {
+    "file": "alive-review-girl-base-welcome-v1.mp4",
+    "look": "girl-base-v1",
+    "reaction": "welcome",
+    "sha256": "e6d0a3368b510f7d6833eaf1ba9f87ffec382c5443a09603a515ed0ec1d37d4d",
+    "dimensions": [
+      540,
+      720
+    ],
+    "codec": "h264",
+    "fps": "24/1",
+    "durationMs": 5042,
+    "silent": true,
+    "fullDecode": true,
+    "approval": "owner-and-rights-required"
+  },
+  {
+    "file": "alive-review-girl-base-wink-v1.mp4",
+    "look": "girl-base-v1",
+    "reaction": "wink",
+    "sha256": "b48b50b8bd9fa580931e30d549d4ccb1fb7b3ee56bb51f65dc391841094c4359",
+    "dimensions": [
+      540,
+      720
+    ],
+    "codec": "h264",
+    "fps": "24/1",
+    "durationMs": 5042,
+    "silent": true,
+    "fullDecode": true,
+    "approval": "owner-and-rights-required"
+  },
+  {
+    "file": "alive-review-neutral-base-wink-v1.mp4",
+    "look": "neutral-base-v1",
+    "reaction": "wink",
+    "sha256": "a14333800ad60874c7748e307ffff6c9fbaf4c9841babf92035c16916d3bfcfa",
+    "dimensions": [
+      540,
+      720
+    ],
+    "codec": "h264",
+    "fps": "24/1",
+    "durationMs": 5042,
+    "silent": true,
+    "fullDecode": true,
+    "approval": "owner-and-rights-required"
+  }
+]

@@ -1,4 +1,4 @@
-"""Replace the pinned 4.0 REVIEW with a same-key 4.1 REVIEW on a CI emulator."""
+"""Replace the pinned 4.1 REVIEW with a same-key 4.1.1 REVIEW on a CI emulator."""
 import argparse
 import hashlib
 import json
@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 
 from android33_device_ui import DeviceUI, REVIEW, adb, prefs, require_emulator
 
-BASE = 'f82cb8dfd4116a4adc5724aa4071a4c448b30cbc'
+BASE = '218e9ddf39c47d77d3f5432ed0feed3200379d3a'
 ROOT = Path(__file__).resolve().parents[1]
 XML = 'shared_prefs/FlutterSharedPreferences.xml'
 
@@ -34,13 +34,22 @@ def fixture():
         'mennyiment_locale_v1': 'en',
         'mennyiment_reduce_motion_v1': True,
         'mennyiment_universe_mute_v1': True,
+        'mennyiment_star_run_record_v1': 5,
+        'mennyiment_life_profile_v1': {
+            'v': 1, 'tone': 'calm', 'voice': False, 'volume': 0.5,
+            'memory': True, 'favorite': 'rhythm', 'goal': 'Listen to music',
+        },
+        'mennyiment_savings_goals_v1': [{
+            'id': 'fixture', 'title': 'Trip', 'savedFt': 8000,
+            'targetFt': 80000, 'emoji': '🎯', 'future': {'keep': True},
+        }],
         'mennyiment_access_v1': {'version': 1, 'audience': 'adult', 'complete': True},
         'mennyiment_complete_look_v1': {
             'version': 2, 'active': True, 'look': 'girl-base-v1',
             'acquired': ['future:kept'], 'announced': [],
         },
         'mennyiment_drinks_v1': [{
-            'name': '4.0 upgrade fixture', 'ml': 250, 'percent': 0,
+            'name': '4.1 upgrade fixture', 'ml': 250, 'percent': 0,
             'time': '2026-11-01T12:00:00', 'priceFt': 0, 'future': 'keep',
         }],
         'mennyiment_menti_xp_v2': {'xp': 10, 'days': [day], 'completed': []},
@@ -70,6 +79,8 @@ def seed_legacy():
         name = 'flutter.' + key
         if isinstance(value, bool):
             ElementTree.SubElement(xml, 'boolean', name=name, value=str(value).lower())
+        elif isinstance(value, int):
+            ElementTree.SubElement(xml, 'int', name=name, value=str(value))
         else:
             entry = ElementTree.SubElement(xml, 'string', name=name)
             entry.text = value if isinstance(value, str) else json.dumps(value, separators=(',', ':'))
@@ -96,7 +107,7 @@ def main():
     require_emulator()
     ui = DeviceUI(args.evidence)
     subprocess.run(['git', 'fetch', '--depth=1', 'origin', BASE], cwd=ROOT, check=True)
-    with tempfile.TemporaryDirectory(prefix='mennyiment-40-upgrade-') as temp:
+    with tempfile.TemporaryDirectory(prefix='mennyiment-41-upgrade-') as temp:
         source = Path(temp) / 'source'
         output = Path(temp) / 'apk'
         subprocess.run(['git', 'worktree', 'add', '--detach', source, BASE], cwd=ROOT, check=True)
@@ -108,18 +119,18 @@ def main():
             baseline = output / 'app-debug.apk'
             baseline_hash = digest(baseline)
             adb('install', baseline)
-            assert 'versionName=4.0.0' in package_info()
+            assert 'versionName=4.1.0' in package_info()
             protected = seed_legacy()
             show_home(ui)
-            ui.screen('4.0-before')
-            capture_performance(args.evidence, '4.0')
+            ui.screen('4.1-before')
+            capture_performance(args.evidence, '4.1')
             ui.stop(REVIEW)
             before = prefs(REVIEW)
             adb('install', '-r', args.candidate.resolve())
-            assert 'versionName=4.1.0' in package_info()
+            assert 'versionName=4.1.1' in package_info()
             show_home(ui)
-            ui.screen('4.1-after')
-            capture_performance(args.evidence, '4.1')
+            ui.screen('4.1.1-after')
+            capture_performance(args.evidence, '4.1.1')
             ui.stop(REVIEW)
             after = prefs(REVIEW)
             assert all(after[key] == before[key] for key in protected), 'A legacy value changed'

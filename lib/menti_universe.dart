@@ -59,26 +59,23 @@ class UniverseAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = tint ?? Theme.of(context).colorScheme.secondary;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-        leading: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: .14),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Icon(icon, color: color),
-          ),
+    return ListTile(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      leading: DecoratedBox(
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .14),
+          borderRadius: BorderRadius.circular(14),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: subtitle == null ? null : Text(subtitle!),
-        trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Icon(icon, color: color),
+        ),
       ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: onTap == null ? null : const Icon(Icons.chevron_right),
     );
   }
 }

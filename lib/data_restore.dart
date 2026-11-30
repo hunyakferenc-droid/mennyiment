@@ -1,4 +1,6 @@
 import 'menti_life_dialogue.dart' show LifeProfile;
+import 'menti_life_complete.dart' show RoomProgress;
+import 'savings_goals.dart' show SavingsGoal, savingsGoalsKey;
 import 'menti_universe_sound.dart' show universeMuteKey, universeVolumeKey;
 import 'menti_star_run.dart' show starRunRecordKey;
 import 'dart:convert';
@@ -245,6 +247,8 @@ void validateRestoreValue(String key, Object value) {
   const lists = {'mennyiment_favorites_v1', 'mennyiment_reflection_days_v1',
     'mennyiment_menti_rewards_v1'};
   if (key == LifeProfile.key) { LifeProfile.decode(value); return; }
+  if (key == RoomProgress.key) { RoomProgress.decode(value); return; }
+  if (key == savingsGoalsKey) { SavingsGoal.decode(value); return; }
   if (key == universeVolumeKey) { require(value is double && value >= 0 && value <= 1); return; }
   const bools = {universeMuteKey, 'mennyiment_reduce_motion_v1', 'mennyiment_character_setup_complete_v1'};
   if (key == starRunRecordKey) { require(value is int && value >= 0); return; }
@@ -264,7 +268,7 @@ void validateRestoreValue(String key, Object value) {
     require(value is int || value is String); return;
   }
   const listJson = {'mennyiment_drinks_v1', 'mennyiment_custom_drinks_v1',
-    'mennyiment_wellbeing_v1', 'mennyiment_savings_goals_v1'};
+    'mennyiment_wellbeing_v1'};
   const mapJson = {'mennyiment_menti_xp_v2', 'mennyiment_menti_progress_v1',
     'mennyiment_personal_goals_v1', 'mennyiment_weekly_challenges_v1'};
   final daily = key.startsWith('mennyiment_daily_menti_v1_');
@@ -295,12 +299,6 @@ void validateRestoreValue(String key, Object value) {
         final date = (m['day'] as String).substring(0, 10);
         require(DateTime.tryParse(date)?.toIso8601String().startsWith(date) == true);
         require(m['note'] == null || m['note'] is String);
-      }
-      if (key == 'mennyiment_savings_goals_v1') {
-        require(m['id'] is String && m['title'] is String && m['targetFt'] is num && m['savedFt'] is num);
-        require(m['emoji'] == null || m['emoji'] is String);
-        require((m['title'] as String).isNotEmpty && (m['targetFt'] as num) > 0 &&
-            (m['savedFt'] as num) >= 0);
       }
     }
   }

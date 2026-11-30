@@ -243,7 +243,7 @@ class _MentiStarRunState extends State<MentiStarRun>
                 builder: (context, character) => Stack(
                   fit: StackFit.expand,
                   children: [
-                    const RepaintBoundary(child: LifeArt('observatory')),
+                    const RepaintBoundary(child: LifeArt('star-run')),
                     const DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(

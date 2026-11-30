@@ -49,6 +49,8 @@ import 'menti_animation_catalog.dart';
 import 'menti_home_review_widgets.dart';
 import 'menti_fitness.dart';
 import 'menti_intro.dart';
+import 'menti_life_complete.dart';
+import 'menti_life_media_preview.dart';
 import 'menti_access.dart';
 import 'menti_onboarding.dart';
 import 'menti_settings_page.dart';
@@ -1038,6 +1040,41 @@ void updateMentiMessage(MentiMood mood) {
     builder: (_) => const LifeCinema(),
   ));
 
+  void _openRoomDecor() => Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => const RoomActivitiesPage(decorate: true),
+  ));
+
+  void _openRoomEvents() => Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => RoomActivitiesPage(onActivity: _openEventActivity),
+  ));
+
+  void _openEventActivity(LifeActivity activity) {
+    switch (activity) {
+      case LifeActivity.room:
+        final hu = appStrings(context).localeName == 'hu';
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(UniversePlace.home.title(context))),
+            body: UniverseVisit(
+              place: UniversePlace.home, home: true, onChat: _openLifeChat,
+              actions: const [],
+              roomObjects: [
+                LifeHotspot('event-room-tv', const Alignment(.99, .04), Icons.tv,
+                  hu ? 'Televízió és jelenetek' : 'TV and scenes', _openRoomCinema),
+                LifeHotspot('event-room-door', const Alignment(.99, -.94), Icons.door_front_door_outlined,
+                  hu ? 'Ajtó az erdőbe' : 'Door to the woods', () => _openUniversePlace(UniversePlace.forest)),
+              ],
+            ),
+          ),
+        ));
+      case LifeActivity.woods: _openUniversePlace(UniversePlace.forest);
+      case LifeActivity.park: _openUniversePlace(UniversePlace.observatory);
+      case LifeActivity.games: _openUniversePlace(UniversePlace.arcade);
+      case LifeActivity.chat: _openLifeChat();
+      case LifeActivity.decor: _openRoomDecor();
+    }
+  }
+
   void _goTo(int index) {
     if (_universeTab == index) return;
     setState(() {
@@ -1186,8 +1223,7 @@ void updateMentiMessage(MentiMood mood) {
           LifeHotspot('room-sofa', const Alignment(-.80, .25), Icons.weekend_outlined,
             hu ? 'Beszélgetés a kanapén' : 'Chat on the sofa', _openLifeChat),
           LifeHotspot('room-calendar', const Alignment(.23, -.88), Icons.event_outlined,
-            hu ? 'Naptár és napi kaland' : 'Calendar and daily adventure',
-            () => _openUniversePlace(UniversePlace.forest)),
+            hu ? 'Napi esemény' : 'Daily event', _openRoomEvents),
           LifeHotspot('room-door', const Alignment(.99, -.94), Icons.door_front_door_outlined,
             hu ? 'Ajtó a világba' : 'Door to the world', () => _goTo(1)),
           LifeHotspot('room-wardrobe', const Alignment(.53, -.32), Icons.checkroom,
@@ -1196,6 +1232,8 @@ void updateMentiMessage(MentiMood mood) {
             hu ? 'Televízió és jelenetek' : 'TV and scenes', _openRoomCinema),
           LifeHotspot('room-console', const Alignment(.70, .58), Icons.sports_esports,
             hu ? 'Játékkonzol' : 'Game console', () => _goTo(3)),
+          LifeHotspot('room-decor', const Alignment(-.92, .64), Icons.chair_outlined,
+            hu ? 'Szobadekoráció' : 'Room decor', _openRoomDecor),
           if (adult && _journalReady)
             LifeHotspot('room-savings', const Alignment(.99, .92), Icons.savings_outlined,
               hu ? 'Persely és megtakarítások' : 'Piggy bank and savings', _openSavingsGoals),
@@ -1208,6 +1246,10 @@ void updateMentiMessage(MentiMood mood) {
             icon: const Icon(Icons.add),
             label: Text(s.visualAdd),
           ),
+          if (widget.offerIntro && experience != null && experience.ready && !experience.introSeen)
+            UniverseAction(key: const ValueKey('open-intro-invite'), icon: Icons.waving_hand_outlined,
+              title: s.experienceIntroOpen, onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const MentiIntroPage()))),
           if (adult && _journalError != null)
             Column(children: [
               Text(s.homeJournalUnavailable, key: const ValueKey('journal-error')),
@@ -1219,7 +1261,6 @@ void updateMentiMessage(MentiMood mood) {
             icon: UniversePlace.forest.icon,
             tint: UniversePlace.forest.palette(true).$3,
             title: UniversePlace.forest.title(context),
-            subtitle: hu ? 'Mai kaland és a teljes útvonal' : 'Today’s adventure and the full trail',
             onTap: () => _openUniversePlace(UniversePlace.forest),
           ),
           const MaiMenti(name: 'Menti', character: SizedBox.shrink(), view: MaiMentiView.journey),
@@ -1230,10 +1271,6 @@ void updateMentiMessage(MentiMood mood) {
               subtitle: '$_reflectionXp XP',
               onTap: _openMentiProgress,
             ),
-          if (widget.offerIntro && experience != null && experience.ready && !experience.introSeen)
-            UniverseAction(key: const ValueKey('open-intro-invite'), icon: Icons.waving_hand_outlined,
-              title: s.experienceIntroOpen, onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const MentiIntroPage()))),
           if (_progressReady)
             DailyMentiMiniCard(key: const ValueKey('daily-menti-mini-card'), refreshToken: _dailyRevision,
               onOpenDaily: _saveDailyReflection, onOpenHub: _openPersonalHub),
@@ -1244,6 +1281,11 @@ void updateMentiMessage(MentiMood mood) {
       appBar: AppBar(
         title: const FittedBox(fit: BoxFit.scaleDown, child: Text('MennyiMent', style: TextStyle(fontWeight: FontWeight.w800))),
         actions: [
+          if (adult) IconButton(
+            tooltip: s.visualAdd,
+            onPressed: _canWriteJournal ? _openDrinkPicker : null,
+            icon: const Icon(Icons.add_circle_outline),
+          ),
           const LanguageMenu(),
           PopupMenuButton<String>(
             key: const ValueKey('home-menu'),
@@ -1251,12 +1293,16 @@ void updateMentiMessage(MentiMood mood) {
             onSelected: (action) {
               if (action == 'backup') _openDataBackup();
               if (action == 'settings') _settings();
-              if (action == 'profile') _openAvatar();
+              if (action == 'media-preview') {
+                Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const LifeMediaPreviewPage()));
+              }
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'profile', child: Text(s.profile)),
               PopupMenuItem(key: const ValueKey('open-data-backup'), value: 'backup', child: Text(s.backupTitle)),
               PopupMenuItem(key: const ValueKey('open-menti-settings'), value: 'settings', child: Text(s.experienceSettings)),
+              if (lifeMediaReview)
+                PopupMenuItem(value: 'media-preview', child: Text(hu ? 'Környezeti média előnézete' : 'Environment media preview')),
             ],
           ),
         ],

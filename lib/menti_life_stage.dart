@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'app_language.dart';
+import 'menti_life_complete.dart';
+import 'menti_life_media_preview.dart';
 import 'menti_motion.dart';
 import 'menti_universe.dart' show UniversePage;
 import 'menti_universe_scene.dart';
@@ -72,6 +74,25 @@ class _LifeStageState extends State<LifeStage>
   );
   Timer? _idle;
   bool _motion = false;
+  Map<RoomSlot, RoomDecor> _decor = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.place == UniversePlace.home) {
+      RoomProgress.revision.addListener(_readDecor);
+      _readDecor();
+    }
+  }
+
+  Future<void> _readDecor() async {
+    try {
+      final room = await RoomProgress.read();
+      if (mounted) setState(() => _decor = room.decor);
+    } on FormatException {
+      // The base room remains usable if local decoration data is corrupt.
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -108,6 +129,7 @@ class _LifeStageState extends State<LifeStage>
 
   @override
   void dispose() {
+    RoomProgress.revision.removeListener(_readDecor);
     _idle?.cancel();
     _pulse.dispose();
     super.dispose();
@@ -223,6 +245,15 @@ class _LifeStageState extends State<LifeStage>
                     ),
                   ),
                 ),
+                for (final item in _decor.values)
+                  IgnorePointer(
+                    child: Align(
+                      alignment: item.slot.position,
+                      child: item.image(
+                        height: item.slot == RoomSlot.rug ? 88 : 61,
+                      ),
+                    ),
+                  ),
                 Align(alignment: const Alignment(0, .91), child: character),
                 if (widget.decorated)
                   const Align(
@@ -372,12 +403,12 @@ class LifeArt extends StatelessWidget {
   final Alignment alignment;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Image.asset(
-      'assets/life/$asset.webp',
-      fit: BoxFit.cover,
-      alignment: alignment,
-    ),
+  Widget build(BuildContext context) => LifeMediaImage(
+    asset,
+    asset: asset == 'star-run'
+        ? 'assets/life_complete/star-run.webp'
+        : 'assets/life/$asset.webp',
+    alignment: alignment,
   );
 }
 

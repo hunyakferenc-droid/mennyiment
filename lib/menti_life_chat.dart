@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 
 import 'app_language.dart';
+import 'menti_companion_backend.dart';
 import 'menti_identity/menti_avatar_renderer.dart';
 import 'menti_life_dialogue.dart';
 import 'menti_life_stage.dart';
@@ -15,10 +17,12 @@ class MentiLifeChat extends StatefulWidget {
     required this.onPlay,
     required this.onJourney,
     this.speech = const PlatformMentiSpeech(),
+    this.backend,
   });
 
   final VoidCallback onPlay, onJourney;
   final MentiSpeech speech;
+  final MentiCompanionBackend? backend;
 
   @override
   State<MentiLifeChat> createState() => _MentiLifeChatState();
@@ -36,6 +40,9 @@ class _MentiLifeChatState extends State<MentiLifeChat>
   LifeTopic _topic = LifeTopic.mood;
   bool _profileReady = false;
   bool _voiceUnavailable = false;
+  bool _connecting = false;
+  int _turnRevision = 0;
+  CompanionAction? _action;
 
   @override
   void initState() {
@@ -75,7 +82,10 @@ class _MentiLifeChatState extends State<MentiLifeChat>
   Future<void> _settings() async {
     unawaited(widget.speech.stop());
     final profile = await Navigator.of(context).push<LifeProfile>(
-      MaterialPageRoute(builder: (_) => LifePreferences(initial: _profile)),
+      MaterialPageRoute(
+        builder: (_) =>
+            LifePreferences(initial: _profile, speech: widget.speech),
+      ),
     );
     if (mounted && profile != null) {
       setState(() {
@@ -101,10 +111,12 @@ class _MentiLifeChatState extends State<MentiLifeChat>
   }
 
   void _send(LifeDialogue dialogue, bool hu, {LifeTopic? topic}) {
+    if (_connecting) return;
     final message = topic == null ? _input.text.trim() : '';
     if (topic == null && message.isEmpty) return;
     _topic = topic ?? LifeDialogue.topicOf(message, _topic);
     _topics.add(_topic);
+    _action = null;
     if (message.isNotEmpty) {
       _notes.add(message);
       if (_notes.length > 3) _notes.removeAt(0);
@@ -124,6 +136,55 @@ class _MentiLifeChatState extends State<MentiLifeChat>
               : ' Your favourite is $preferredGame.')
         : '';
     _append('$reply$suffix', message: message.isEmpty ? null : message);
+  }
+
+  Future<void> _remoteTurn(LifeDialogue dialogue, bool hu) async {
+    final backend = widget.backend;
+    final message = _input.text.trim();
+    if (backend == null || _connecting || message.isEmpty) return;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(hu ? 'Üzenet küldése' : 'Send to the backend'),
+        content: Text(
+          hu
+              ? 'Ez az üzenet, a nyelv és a beszélgetési stílus a Menti kiszolgálójához kerül.'
+              : 'This message, language and conversation style will be sent to the Menti backend.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(hu ? 'Mégse' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(hu ? 'Elküldöm' : 'Send'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || accepted != true) return;
+    final revision = ++_turnRevision;
+    setState(() => _connecting = true);
+    final reply = await backend.turn(
+      consent: true,
+      text: message,
+      language: hu ? 'hu' : 'en',
+      tone: _profile.tone,
+    );
+    if (!mounted || revision != _turnRevision) return;
+    setState(() => _connecting = false);
+    if (reply == null) {
+      _send(dialogue, hu);
+      return;
+    }
+    _input.clear();
+    _topic = LifeDialogue.topicOf(message, _topic);
+    _topics.add(_topic);
+    _notes.add(message);
+    if (_notes.length > 3) _notes.removeAt(0);
+    _action = reply.action;
+    _append(reply.text, message: message);
   }
 
   String _label(LifeTopic topic, bool hu) => switch (topic) {
@@ -201,13 +262,16 @@ class _MentiLifeChatState extends State<MentiLifeChat>
           ),
           IconButton(
             tooltip: hu ? 'Beszélgetés törlése' : 'Clear chat',
-            onPressed: _turns.isEmpty
+            onPressed: _turns.isEmpty && !_connecting
                 ? null
                 : () => setState(() {
                     unawaited(widget.speech.stop());
                     _turns.clear();
                     _notes.clear();
                     _topics.clear();
+                    _turnRevision++;
+                    _connecting = false;
+                    _action = null;
                     _voiceUnavailable = false;
                   }),
             icon: const Icon(Icons.delete_outline),
@@ -353,7 +417,8 @@ class _MentiLifeChatState extends State<MentiLifeChat>
                                   onPressed: () => _recap(hu),
                                   child: Text(hu ? 'Összefoglaló' : 'Recap'),
                                 ),
-                              if (_topic == LifeTopic.play)
+                              if (_topic == LifeTopic.play ||
+                                  _action == CompanionAction.arcade)
                                 OutlinedButton(
                                   onPressed: () => _leave(widget.onPlay),
                                   child: Text(
@@ -362,7 +427,8 @@ class _MentiLifeChatState extends State<MentiLifeChat>
                                         : 'Open arcade',
                                   ),
                                 ),
-                              if (_topic == LifeTopic.journey)
+                              if (_topic == LifeTopic.journey ||
+                                  _action == CompanionAction.woods)
                                 OutlinedButton(
                                   onPressed: () => _leave(widget.onJourney),
                                   child: Text(
@@ -376,11 +442,21 @@ class _MentiLifeChatState extends State<MentiLifeChat>
                         ],
                       ),
                     ),
+                    if (widget.backend != null)
+                      TextButton(
+                        onPressed: _connecting
+                            ? null
+                            : () => _remoteTurn(state.data!, hu),
+                        child: Text(
+                          hu ? 'Küldés a kiszolgálónak' : 'Send to backend',
+                        ),
+                      ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
                       child: TextField(
                         key: const ValueKey('life-chat-input'),
                         controller: _input,
+                        readOnly: _connecting,
                         maxLength: 240,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _send(state.data!, hu),
@@ -407,8 +483,13 @@ class _MentiLifeChatState extends State<MentiLifeChat>
 }
 
 class LifePreferences extends StatefulWidget {
-  const LifePreferences({super.key, required this.initial});
+  const LifePreferences({
+    super.key,
+    required this.initial,
+    this.speech = const PlatformMentiSpeech(),
+  });
   final LifeProfile initial;
+  final MentiSpeech speech;
 
   @override
   State<LifePreferences> createState() => _LifePreferencesState();
@@ -425,14 +506,68 @@ class _LifePreferencesState extends State<LifePreferences> {
   late final _activity = TextEditingController(text: widget.initial.activity);
   late final _note = TextEditingController(text: widget.initial.note);
   bool _saving = false, _failed = false;
+  bool _voiceMissing = false;
+  bool _auditioning = false;
+  VideoPlayerController? _previewAudio;
 
   @override
   void dispose() {
+    unawaited(widget.speech.stop());
+    unawaited(_previewAudio?.dispose());
     _name.dispose();
     _goal.dispose();
     _activity.dispose();
     _note.dispose();
     super.dispose();
+  }
+
+  Future<void> _stopPreview() async {
+    await widget.speech.stop();
+    await _previewAudio?.pause();
+  }
+
+  Future<void> _recorded(bool hu) async {
+    if (_auditioning) return;
+    setState(() => _auditioning = true);
+    final player = VideoPlayerController.asset(
+      'assets/life_complete/audio/voice-${hu ? 'hu' : 'en'}.mp4',
+    );
+    try {
+      await _stopPreview();
+      if (!mounted) {
+        await player.dispose();
+        return;
+      }
+      final old = _previewAudio;
+      _previewAudio = player;
+      await old?.dispose();
+      await player.initialize();
+      if (!mounted || !_enabled) return;
+      await player.setVolume(_volume);
+      await player.play();
+    } catch (_) {
+      if (mounted) setState(() => _voiceMissing = true);
+    } finally {
+      if (mounted) setState(() => _auditioning = false);
+    }
+  }
+
+  Future<void> _sample(bool hu) async {
+    try {
+      final ok = await widget.speech
+          .say(
+            hu
+                ? 'Szia! Menti vagyok. Gyere, nézzünk körül!'
+                : 'Hello, I’m Menti. Let’s have a look around!',
+            hu ? 'hu' : 'en',
+            _volume,
+          )
+          .timeout(const Duration(seconds: 7));
+      if (mounted) setState(() => _voiceMissing = !ok);
+    } catch (_) {
+      unawaited(widget.speech.stop());
+      if (mounted) setState(() => _voiceMissing = true);
+    }
   }
 
   Future<void> _save() async {
@@ -509,7 +644,15 @@ class _LifePreferencesState extends State<LifePreferences> {
                   : 'On request, with an installed offline voice',
             ),
             value: _enabled,
-            onChanged: _saving ? null : (v) => setState(() => _enabled = v),
+            onChanged: _saving
+                ? null
+                : (v) {
+                    if (!v) unawaited(_stopPreview());
+                    setState(() {
+                      _enabled = v;
+                      _voiceMissing = false;
+                    });
+                  },
           ),
           Text(hu ? 'Hangerő' : 'Volume'),
           Slider(
@@ -520,6 +663,38 @@ class _LifePreferencesState extends State<LifePreferences> {
                 ? null
                 : (v) => setState(() => _volume = v),
           ),
+          if (_enabled)
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const ValueKey('life-voice-sample'),
+                  onPressed: _volume == 0 ? null : () => _sample(hu),
+                  icon: const Icon(Icons.record_voice_over_outlined),
+                  label: Text(hu ? 'Hangpróba' : 'Test voice'),
+                ),
+                IconButton(
+                  onPressed: _stopPreview,
+                  tooltip: hu ? 'Felolvasás leállítása' : 'Stop reading',
+                  icon: const Icon(Icons.stop_circle_outlined),
+                ),
+                TextButton(
+                  key: const ValueKey('life-recorded-voice-sample'),
+                  onPressed: _volume == 0 || _auditioning
+                      ? null
+                      : () => _recorded(hu),
+                  child: Text(
+                    hu ? 'Rögzített hangminta' : 'Recorded voice sample',
+                  ),
+                ),
+              ],
+            ),
+          if (_enabled && _voiceMissing)
+            Text(
+              hu
+                  ? 'Ehhez a nyelvhez nincs telepített helyi hang.'
+                  : 'No installed offline voice for this language.',
+            ),
           SwitchListTile(
             key: const ValueKey('life-memory-switch'),
             title: Text(hu ? 'Helyi emlékezet' : 'Local memory'),
