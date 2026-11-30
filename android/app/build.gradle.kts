@@ -51,8 +51,11 @@ android {
     }
 
     defaultConfig {
-        // Preserve the current application ID; changing it needs an owner decision.
+        // Keep the existing ID for REVIEW tooling and opt in to the Play package at build time.
         applicationId = "com.example.mennyiment"
+        if (providers.environmentVariable("MENNYIMENT_PLAY_BUILD").orNull == "1") {
+            applicationId = "hu.mennyiment.app"
+        }
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
