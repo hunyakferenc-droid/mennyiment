@@ -1,0 +1,259 @@
+import 'menti_universe_sound.dart';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app_language.dart';
+import 'menti_animation_player.dart';
+import 'menti_companion.dart';
+import 'menti_life_events.dart';
+import 'menti_star_run.dart';
+import 'menti_identity/menti_avatar_renderer.dart';
+import 'menti_reaction_engine.dart';
+import 'menti_universe_scene.dart';
+
+class UniversePage extends StatelessWidget {
+  const UniversePage({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            for (final child in children)
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: child),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class UniverseAction extends StatelessWidget {
+  const UniverseAction({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.tint,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color? tint;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = tint ?? Theme.of(context).colorScheme.secondary;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+        leading: DecoratedBox(
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .14),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Icon(icon, color: color),
+          ),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+      ),
+    );
+  }
+}
+
+class UniverseVisit extends StatefulWidget {
+  const UniverseVisit({
+    super.key,
+    required this.place,
+    required this.actions,
+    this.home = false,
+    this.name = 'Menti',
+    this.now,
+  });
+
+  final UniversePlace place;
+  final List<Widget> actions;
+  final bool home;
+  final String name;
+  final DateTime? now;
+
+  @override
+  State<UniverseVisit> createState() => _UniverseVisitState();
+}
+
+class _UniverseVisitState extends State<UniverseVisit> {
+  final MentiCompanion _companion = const LocalMentiCompanion();
+  CompanionPrompt _prompt = CompanionPrompt.greet;
+  int _turn = 0, _lastLocalPresentation = 0;
+  bool _lamp = false;
+  bool _decorated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.home) _loadDecoration();
+  }
+
+  Future<void> _loadDecoration() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final record = prefs.getInt(starRunRecordKey) ?? 0;
+      if (mounted && record >= 3) setState(() => _decorated = true);
+    } catch (_) {
+      // A damaged record must not prevent the home scene from opening.
+    }
+  }
+
+  void _speak(CompanionPrompt prompt, MentiLifeReaction reaction) {
+    final session = MentiAnimationScope.of(context);
+    UniverseSoundScope.chimeOf(context)?.call();
+    setState(() {
+      _prompt = prompt;
+      _turn++;
+      _lastLocalPresentation = session?.home?.presentations ?? 0;
+    });
+    if (widget.home && prompt == CompanionPrompt.touch) {
+      session?.home?.requestWink();
+    } else {
+      session?.controller.request(
+        reaction,
+        token: 'universe-${identityHashCode(this)}-$_turn',
+        manual: true,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final code = appStrings(context).localeName;
+    final hu = code == 'hu';
+    final hour = (widget.now ?? DateTime.now()).hour;
+    final place = widget.place;
+    final caption = _turn == 0 && !widget.home
+        ? switch (place) {
+            UniversePlace.forest =>
+              hu
+                  ? 'Nézd, friss nyomok a fák között.'
+                  : 'Look, fresh tracks between the trees.',
+            UniversePlace.observatory =>
+              hu
+                  ? 'A távcsőben tisztán látszik a fényük.'
+                  : 'The telescope brings their light into focus.',
+            UniversePlace.arcade =>
+              hu
+                  ? 'A gépek készen állnak. Legyen egy menet?'
+                  : 'The games are ready. Fancy a round?',
+            UniversePlace.home => widget.name,
+          }
+        : _turn == 0 && widget.name != 'Menti'
+        ? (hu
+              ? 'Szia, itt ${widget.name}! Merre induljunk?'
+              : 'Hi, ${widget.name} here! Where shall we go?')
+        : _companion.reply(_prompt, language: code, turn: _turn);
+    final (object, label, prompt, reaction) = switch (place) {
+      UniversePlace.home => (
+        Icons.lightbulb_outline,
+        hu ? 'Kapcsold fel a lámpát' : 'Switch on the lamp',
+        CompanionPrompt.encourage,
+        MentiLifeReaction.encouragement,
+      ),
+      UniversePlace.forest => (
+        Icons.signpost_outlined,
+        hu ? 'Nézd meg a jelzőtáblát' : 'Read the trail sign',
+        CompanionPrompt.discover,
+        MentiLifeReaction.thinking,
+      ),
+      UniversePlace.observatory => (
+        Icons.auto_awesome_outlined,
+        hu ? 'Nézz a távcsőbe' : 'Look through the telescope',
+        CompanionPrompt.pause,
+        MentiLifeReaction.rest,
+      ),
+      UniversePlace.arcade => (
+        Icons.electric_bolt_outlined,
+        hu ? 'Kapcsold be a játékautomatát' : 'Turn on the arcade cabinet',
+        CompanionPrompt.celebrate,
+        MentiLifeReaction.joy,
+      ),
+    };
+    final session = widget.home ? MentiAnimationScope.of(context)?.home : null;
+    void touch() => _speak(CompanionPrompt.touch, MentiLifeReaction.wink);
+    Widget scene(String dialogue) => UniverseScene(
+      place: place,
+      decorated: _decorated,
+      night: (hour < 7 || hour >= 18) != _lamp,
+      reaction: _turn,
+      caption: dialogue,
+      onCharacter: touch,
+      character: MentiCurrentAvatar(
+        key: ValueKey(widget.home ? 'home-menti' : 'universe-visitor'),
+        onTap: touch,
+        legacyChild: const SizedBox.shrink(),
+        size: (MediaQuery.sizeOf(context).width * .49).clamp(132.0, 220.0),
+        reaction: _turn == 0 ? null : 'personality',
+      ),
+    );
+    return UniversePage(
+      children: [
+        if (session == null)
+          scene(caption)
+        else
+          ListenableBuilder(
+            listenable: session,
+            builder: (context, _) => scene(switch (session.presentations >
+                    _lastLocalPresentation
+                ? session.event
+                : null) {
+              MentiLifeEvent.journalSaved => appStrings(context).homeSavedReply,
+              MentiLifeEvent.xpEarned => appStrings(context).homeXpReply,
+              MentiLifeEvent.xpMilestone => appStrings(context).homeLevelReply,
+              MentiLifeEvent.checkInSaved || MentiLifeEvent.difficultDay =>
+                _companion.reply(CompanionPrompt.encourage, language: code),
+              _ => caption,
+            }),
+          ),
+        if (widget.actions.isNotEmpty) widget.actions.first,
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            OutlinedButton.icon(
+              key: const ValueKey('universe-object'),
+              onPressed: () {
+                if (widget.home) _lamp = !_lamp;
+                _speak(prompt, reaction);
+              },
+              icon: Icon(object),
+              label: Text(label),
+            ),
+            if (widget.home)
+              OutlinedButton.icon(
+                onPressed: () =>
+                    _speak(CompanionPrompt.pause, MentiLifeReaction.rest),
+                icon: const Icon(Icons.nightlight_outlined),
+                label: Text(hu ? 'Pihenjünk egy percet' : 'Let’s take a pause'),
+              ),
+          ],
+        ),
+        ...widget.actions.skip(1),
+      ],
+    );
+  }
+}

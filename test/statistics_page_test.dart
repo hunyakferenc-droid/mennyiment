@@ -170,7 +170,7 @@ void main() {
         'mennyiment_character_setup_complete_v1': true,
       });
       final prefs = await SharedPreferences.getInstance();
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       final before = {for (final key in prefs.getKeys()) key: prefs.get(key)};

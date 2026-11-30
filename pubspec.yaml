@@ -2,7 +2,7 @@ name: mennyiment
 description: "MennyiMent? – személyes Menti és tudatos szokáskövetés."
 publish_to: 'none'
 
-version: 3.8.0+53
+version: 4.0.0+54
 
 environment:
   sdk: ^3.13.5
@@ -50,6 +50,7 @@ flutter:
         - asset: assets/fonts/menti_emoji/NotoColorEmoji.ttf
 
   assets:
+    - assets/universe/chime.mp4
     - assets/menti_life/catalog.json
     - assets/images/menti_complete/
     - assets/images/menti_complete/thumbs/

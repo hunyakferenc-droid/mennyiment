@@ -76,7 +76,7 @@ void main() {
             SharedPreferences.setMockInitialValues({
               'mennyiment_locale_v1': locale,
             });
-            await tester.pumpWidget(const MennyiMentApp());
+            await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
             await tester.pumpAndSettle();
             final next = find.byKey(const ValueKey('start-next'));
             await tap(tester, next);
@@ -257,7 +257,7 @@ void main() {
             },
           ]),
         });
-        await tester.pumpWidget(const MennyiMentApp());
+        await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
         await tester.pumpAndSettle();
         final s = appStrings(tester.element(find.byType(HomePage)));
         final more = find.byKey(const ValueKey('home-more-features'));

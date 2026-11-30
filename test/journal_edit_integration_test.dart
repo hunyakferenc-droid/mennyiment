@@ -54,7 +54,7 @@ Future<void> home(
     'mennyiment_locale_v1': locale,
     journalKey: jsonEncode(list),
   });
-  await t.pumpWidget(const MennyiMentApp());
+  await t.pumpWidget(const MennyiMentApp(historicalHome: true));
   await t.pumpAndSettle();
 }
 

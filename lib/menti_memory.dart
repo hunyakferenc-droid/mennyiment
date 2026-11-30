@@ -1,3 +1,6 @@
+import 'menti_game_cue.dart';
+import 'menti_universe_scene.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -190,15 +193,26 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
                 if (cue != null)
                   Semantics(
                     liveRegion: true,
-                    child: ListTile(
-                      leading: Icon(_icons[cue], size: 32),
-                      title: Text(
-                        labels[cue],
-                        key: const ValueKey('memory-cue'),
-                      ),
-                      subtitle: _practice
-                          ? null
-                          : Text('${_offset + 1} / ${_pattern.length}'),
+                    child: Column(
+                      children: [
+                        ExcludeSemantics(
+                          child: MentiGameCue(
+                            place: UniversePlace.observatory,
+                            icon: _icons[cue],
+                            beat: (_practice, _offset),
+                            label: labels[cue],
+                          ),
+                        ),
+                        ListTile(
+                          title: Text(
+                            labels[cue],
+                            key: const ValueKey('memory-cue'),
+                          ),
+                          subtitle: _practice
+                              ? null
+                              : Text('${_offset + 1} / ${_pattern.length}'),
+                        ),
+                      ],
                     ),
                   ),
                 if (!_practice && _phase == _MemoryPhase.ready) ...[

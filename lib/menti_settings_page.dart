@@ -1,3 +1,4 @@
+import 'menti_universe_sound.dart';
 import 'package:flutter/material.dart';
 
 import 'app_language.dart';
@@ -134,6 +135,7 @@ class MentiSettingsPage extends StatelessWidget {
               ),
             ),
           const MentiPanel(child: MentiMotionPreference()),
+          const MentiPanel(child: UniverseSoundPreference()),
           OutlinedButton.icon(
             key: const ValueKey('settings-open-intro'),
             onPressed: () => Navigator.of(context).push(

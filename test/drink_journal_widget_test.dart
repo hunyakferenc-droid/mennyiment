@@ -38,7 +38,7 @@ Future<void> openHome(WidgetTester tester, Object? journal) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   SharedPreferences.setMockInitialValues(initial(journal));
-  await tester.pumpWidget(const MennyiMentApp());
+  await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
   await frames(tester);
 }
 

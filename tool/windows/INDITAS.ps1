@@ -74,6 +74,33 @@ public static class MennyiMentLocalWebServer {
             default: return "application/octet-stream";
         }
     }
+    private static string Header(string[] lines, string name) {
+        string prefix = name + ":";
+        for (int i = 1; i < lines.Length; i++) {
+            if (lines[i].StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return lines[i].Substring(prefix.Length).Trim();
+        }
+        return null;
+    }
+    private static bool VideoRange(string header, long total, out long start, out long end) {
+        start = 0; end = total - 1;
+        if (total == 0 || !header.StartsWith("bytes=", StringComparison.OrdinalIgnoreCase))
+            return false;
+        string[] bounds = header.Substring(6).Split('-');
+        if (bounds.Length != 2) return false;
+        if (bounds[0].Length == 0) {
+            long suffix;
+            if (!long.TryParse(bounds[1], out suffix) || suffix <= 0) return false;
+            start = Math.Max(0, total - suffix);
+        } else {
+            if (!long.TryParse(bounds[0], out start) || start < 0 || start >= total)
+                return false;
+            if (bounds[1].Length != 0 &&
+                (!long.TryParse(bounds[1], out end) || end < start)) return false;
+            end = Math.Min(end, total - 1);
+        }
+        return true;
+    }
     private static void Handle(TcpClient client, string root) {
         FileStream file = null;
         try {
@@ -93,7 +120,8 @@ public static class MennyiMentLocalWebServer {
                     if (n >= 4 && request[n-4]=='\r' && request[n-3]=='\n' &&
                         request[n-2]=='\r' && request[n-1]=='\n') { complete = true; break; }
                 }
-                string[] parts = request.ToString().Split('\n')[0].TrimEnd('\r')
+                string[] lines = request.ToString().Split('\n');
+                string[] parts = lines[0].TrimEnd('\r')
                     .Split(new char[] {' '}, StringSplitOptions.RemoveEmptyEntries);
                 string status = "200 OK", type = "text/plain; charset=utf-8";
                 byte[] body = Encoding.UTF8.GetBytes("Nem talalhato.");
@@ -117,15 +145,44 @@ public static class MennyiMentLocalWebServer {
                     catch (UnauthorizedAccessException) { status = "403 Forbidden"; }
                 }
                 long length = file == null ? body.Length : file.Length;
+                string extraHeaders = "";
+                long first = 0;
+                if (file != null && type == "video/mp4") {
+                    extraHeaders = "\r\nAccept-Ranges: bytes";
+                    string range = Header(lines, "Range");
+                    if (range != null) {
+                        long last;
+                        if (VideoRange(range, file.Length, out first, out last)) {
+                            status = "206 Partial Content";
+                            extraHeaders += "\r\nContent-Range: bytes " + first + "-" + last + "/" + file.Length;
+                            length = last - first + 1;
+                        } else {
+                            status = "416 Range Not Satisfiable";
+                            extraHeaders += "\r\nContent-Range: bytes */" + file.Length;
+                            length = 0;
+                        }
+                    }
+                }
                 string headers = "HTTP/1.1 " + status + "\r\nContent-Type: " + type +
-                    "\r\nContent-Length: " + length +
+                    "\r\nContent-Length: " + length + extraHeaders +
                     "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff" +
                     "\r\nConnection: close\r\n\r\n";
                 byte[] bytes = Encoding.ASCII.GetBytes(headers);
                 stream.Write(bytes, 0, bytes.Length);
                 if (parts.Length == 0 || parts[0] != "HEAD") {
-                    if (file != null) file.CopyTo(stream);
-                    else stream.Write(body, 0, body.Length);
+                    if (file != null) {
+                        if (length == file.Length) file.CopyTo(stream);
+                        else if (length > 0) {
+                            file.Position = first;
+                            byte[] buffer = new byte[32768];
+                            while (length > 0) {
+                                int read = file.Read(buffer, 0, (int)Math.Min(length, buffer.Length));
+                                if (read == 0) break;
+                                stream.Write(buffer, 0, read);
+                                length -= read;
+                            }
+                        }
+                    } else stream.Write(body, 0, body.Length);
                 }
             }
         } catch (IOException) {

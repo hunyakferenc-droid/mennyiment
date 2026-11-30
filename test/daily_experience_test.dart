@@ -173,7 +173,7 @@ void main() {
   testWidgets('Age-confirmed root offers an invitation, existing data and failed recovery never force intro', (tester) async {
     viewport(tester, 390);
     SharedPreferences.setMockInitialValues({adultAccessKey: adultAccessValue,});
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.byType(MentiIntroPage), findsNothing);
@@ -188,7 +188,7 @@ void main() {
     final initial = {...hubValues(now), 'mennyiment_character_setup_complete_v1': false};
     initial[adultAccessKey] = adultAccessValue;
     SharedPreferences.setMockInitialValues(initial);
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('open-intro-invite')), findsNothing);
     expect(experienceSnapshot(await SharedPreferences.getInstance()), initial);
@@ -203,7 +203,7 @@ void main() {
     await close(tester, null);
     SharedPreferences.setMockInitialValues({adultAccessKey: adultAccessValue,BackupRestorer.recoveryKey: 'broken',
       'mennyiment_menti_progress_v1': '{"xp":70}'});
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsNothing);
     expect(find.byType(MentiExperienceScope), findsNothing);
@@ -218,7 +218,7 @@ void main() {
     final initial = hubValues(now)..remove('mennyiment_drinks_v1');
     initial[adultAccessKey] = adultAccessValue;
     SharedPreferences.setMockInitialValues(initial);
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await tester.pumpAndSettle();
     await scroll(tester, 'home-journal-missing');
     expect(find.byType(HomeStatTile), findsNothing);
@@ -230,7 +230,7 @@ void main() {
     expect(experienceSnapshot(await SharedPreferences.getInstance()), initial);
     await close(tester, null);
     SharedPreferences.setMockInitialValues({adultAccessKey: adultAccessValue,...initial, 'mennyiment_drinks_v1': '[]'});
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await tester.pumpAndSettle();
     await scroll(tester, 'daily-menti-mini-card');
     await tester.scrollUntilVisible(find.byType(HomeStatTile).first, 250,

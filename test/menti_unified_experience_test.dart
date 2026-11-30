@@ -51,7 +51,7 @@ void main() {
             }),
           });
           final prefs = await SharedPreferences.getInstance();
-          await tester.pumpWidget(const MennyiMentApp());
+          await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
           await frames(tester);
           MentiAvatarRenderer homeAvatar() =>
               tester.widget<MentiAvatarRenderer>(
@@ -132,7 +132,7 @@ void main() {
             adultAccessKey: adultAccessValue,
             for (final k in prefs.getKeys()) k: prefs.get(k)!,
           });
-          await tester.pumpWidget(const MennyiMentApp());
+          await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
           await frames(tester);
           expect(homeAvatar().profile.visual.value('family'), nextFamily.id);
           expect(homeAvatar().profile.visual.value('outfit'), nextOutfit.id);
@@ -194,7 +194,7 @@ void main() {
       outfitKey: 'party',
       MentiCharacterProfile.completedKey: true,
     });
-    await tester.pumpWidget(const MennyiMentApp());
+    await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
     await frames(tester);
     expect(
       asset(tester),

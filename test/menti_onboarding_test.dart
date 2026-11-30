@@ -51,7 +51,7 @@ void main() {
             SharedPreferences.setMockInitialValues({
               'mennyiment_locale_v1': locale,
             });
-            await tester.pumpWidget(const MennyiMentApp());
+            await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
             await tester.pumpAndSettle();
             expect(find.byType(HomePage), findsNothing);
             await next(tester);
@@ -156,7 +156,7 @@ void main() {
             expect(p.containsKey('mennyiment_drinks_v1'), false);
             await tester.pumpWidget(const SizedBox.shrink());
             await tester.pumpAndSettle();
-            await tester.pumpWidget(const MennyiMentApp());
+            await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
             await tester.pumpAndSettle();
             expect(find.byType(HomePage), findsOneWidget);
             expect(find.byKey(const ValueKey('start-next')), findsNothing);
@@ -186,7 +186,7 @@ void main() {
         'mennyiment_drinks_v1': '[]',
         'mennyiment_menti_xp_v2': '{"xp":40,"days":[],"completed":[]}',
       });
-      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpWidget(const MennyiMentApp(historicalHome: true));
       await tester.pumpAndSettle();
       await next(tester);
       await tester.tap(find.byKey(const ValueKey('start-adult')));

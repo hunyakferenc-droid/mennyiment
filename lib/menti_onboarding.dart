@@ -6,6 +6,8 @@ import 'app_language.dart';
 import 'data_backup_page.dart';
 import 'menti_complete_looks.dart';
 import 'menti_access.dart';
+import 'menti_universe_scene.dart';
+import 'menti_companion.dart';
 import 'menti_identity/menti_avatar_renderer.dart';
 import 'menti_identity/menti_reference_rig.dart';
 import 'menti_identity/menti_visual_catalog.dart';
@@ -22,7 +24,7 @@ class MentiStartGate extends StatefulWidget {
 }
 
 class _MentiStartGateState extends State<MentiStartGate> {
-  int _step = 0;
+  int _step = 0, _hello = 0;
   String _lookId = 'boy-base-v1';
   bool? _adult;
   bool _busy = false, _failed = false;
@@ -260,8 +262,19 @@ class _MentiStartGateState extends State<MentiStartGate> {
                           ),
                       ],
                     ),
-                    Center(
-                      child: fullLooks
+                    const SizedBox(height: 12),
+                    UniverseScene(
+                      place: UniversePlace.home,
+                      reaction: _hello,
+                      caption: const LocalMentiCompanion().reply(
+                        _hello == 0
+                            ? CompanionPrompt.greet
+                            : CompanionPrompt.touch,
+                        language: s.localeName,
+                        turn: _hello,
+                      ),
+                      onCharacter: () => setState(() => _hello++),
+                      character: fullLooks
                           ? CompleteLookArtwork(look: selectedLook, size: 140)
                           : MentiAvatarRenderer(
                               profile: identity.draft.profile,
