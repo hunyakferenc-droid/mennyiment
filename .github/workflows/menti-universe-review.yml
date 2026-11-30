@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: menti-universe-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
@@ -123,9 +123,13 @@ jobs:
         run: python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-apk
       - name: Verify APK identity, signature and 16 KB layout
         run: |
-          sdkmanager 'build-tools;36.0.0'
-          python3 tool/check_apk_layout.py build/universe-apk/app-debug.apk             --build-tools "$ANDROID_HOME/build-tools/36.0.0"             --source "$GITHUB_SHA" --version 4.0.0 --build 54             --application-id com.example.mennyiment.review             --output build/universe-apk/apk-verification.json
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -x "$sdk/build-tools/36.0.0/zipalign" ]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
+          python3 tool/check_apk_layout.py build/universe-apk/app-debug.apk             --build-tools "$sdk/build-tools/36.0.0"             --source "$GITHUB_SHA" --version 4.0.0 --build 54             --application-id com.example.mennyiment.review             --output build/universe-apk/apk-verification.json
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('build/universe-apk/app-debug.apk') != '' }}
         with:
           name: MennyiMent-4.0-Android-REVIEW
           path: build/universe-apk/
@@ -142,4 +146,12 @@ jobs:
           arch: x86_64
           profile: pixel_4
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -no-snapshot
-          script: python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-device --device emulator-5554 --integration-test integration_test/menti_universe_device_test.dart
+          script: |
+            mkdir -p build/android-evidence
+            bash -c 'python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-device --device emulator-5554 --integration-test integration_test/menti_universe_device_test.dart > build/android-evidence/emulator.log 2>&1; status=$?; cat build/android-evidence/emulator.log; adb exec-out screencap -p > build/android-evidence/emulator.png; exit "$status"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MennyiMent-4.0-Android-emulator-evidence
+          path: build/android-evidence/
+          if-no-files-found: warn
