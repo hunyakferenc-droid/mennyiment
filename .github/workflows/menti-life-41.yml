@@ -1,0 +1,206 @@
+name: Menti Life Complete 4.1.1 REVIEW
+
+on:
+  push:
+    branches: [feature/menti-life-41]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: menti-life-41-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+
+jobs:
+  flutter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      TZ: Europe/Budapest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+      - name: Install media verification tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Verify Flutter and preservation
+        run: |
+          git diff --check HEAD^ HEAD
+          git diff --exit-code --diff-filter=DMRT 218e9ddf39c47d77d3f5432ed0feed3200379d3a HEAD -- assets lib/assets tool/menti_alive/review_assets tool/menti_animation_studio/review_assets ':(exclude)assets/life/*.webp' ':(exclude)assets/menti_life/catalog.json'
+          git diff --exit-code 218e9ddf39c47d77d3f5432ed0feed3200379d3a HEAD -- lib/menti_collection_catalog.dart lib/menti_collection_model.dart lib/menti_identity/menti_avatar_renderer.dart android/app/build.gradle.kts
+          python3 tool/check_menti_life_media.py
+          python3 tool/audit_life_complete_media.py build/media-technical-review.json
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub --concurrency=2 --reporter expanded
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+      - name: Build offline Windows/Chrome REVIEW
+        run: |
+          python3 tool/build_menti_alive_preview.py --home --universe --platform web --output build/universe-web
+          test -f build/universe-web/INDITAS.cmd
+          test -z "$(find build/universe-web -iname '*.zip' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MennyiMent-4.1.1-Windows-REVIEW
+          path: build/universe-web/
+          if-no-files-found: error
+
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 218e9ddf39c47d77d3f5432ed0feed3200379d3a
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+      - name: Compile the 4.1 comparison with the same Flutter SDK
+        run: |
+          python3 tool/build_menti_alive_preview.py --home --universe --platform web --output build/baseline-web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MennyiMent-4.1-comparison-input
+          path: build/baseline-web/
+          if-no-files-found: error
+          retention-days: 2
+
+  windows:
+    needs: [web, baseline]
+    runs-on: windows-2025
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: MennyiMent-4.1.1-Windows-REVIEW
+          path: build/extracted
+      - uses: actions/download-artifact@v4
+        with:
+          name: MennyiMent-4.1-comparison-input
+          path: build/baseline
+      - name: Test ZIP launcher, languages, offline and video in Chrome
+        shell: powershell
+        run: |
+          if (!(Test-Path 'build/extracted/INDITAS.cmd')) { throw 'Missing root launcher' }
+          if (Get-ChildItem 'build/extracted' -Filter '*.zip' -Recurse) { throw 'Unexpected nested ZIP' }
+          $env:MENTI_BASELINE_URL = 'http://127.0.0.1:7358'
+          $env:CHROME_BIN = Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
+          npm install --prefix "$env:RUNNER_TEMP/menti-playwright" playwright@1.58.2
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright install failed' }
+          $env:PLAYWRIGHT_MODULE_PATH = "$env:RUNNER_TEMP/menti-playwright/node_modules/playwright"
+          node "$env:PLAYWRIGHT_MODULE_PATH/cli.js" install ffmpeg
+          if ($LASTEXITCODE -ne 0) { throw 'Recorder install failed' }
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue) -or !(Get-Command ffprobe -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'FFmpeg install failed' }
+          }
+          $env:MENTI_EVIDENCE_DIR = Join-Path (Get-Location).Path 'build/windows-evidence'
+          $server = Start-Process -FilePath 'cmd.exe' -ArgumentList '/d','/c','INDITAS.cmd' -WorkingDirectory (Join-Path (Get-Location).Path 'build/extracted') -PassThru
+          $baselineServer = Start-Process -FilePath 'python.exe' -ArgumentList '-m','http.server','7358','--bind','127.0.0.1' -WorkingDirectory (Join-Path (Get-Location).Path 'build/baseline') -PassThru
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 120; $i++) {
+              try {
+                $response = Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:7357/build-info.txt'
+                $old = Invoke-WebRequest -UseBasicParsing $env:MENTI_BASELINE_URL
+                if ($response.Content.Contains($env:GITHUB_SHA) -and $old.StatusCode -eq 200) { $ready = $true; break }
+              } catch {}
+              Start-Sleep -Milliseconds 500
+            }
+            if (!$ready) { throw 'The extracted launcher did not serve the expected commit' }
+            node tool/verify_universe_chrome.cjs
+            if ($LASTEXITCODE -ne 0) { throw 'Universe Chrome check failed' }
+            node tool/record_life_complete.cjs
+            if ($LASTEXITCODE -ne 0) { throw 'Complete review recording failed' }
+          } finally {
+            & taskkill.exe /PID $server.Id /T /F | Out-Null
+            & taskkill.exe /PID $baselineServer.Id /T /F | Out-Null
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MennyiMent-4.1.1-Windows-Chrome-evidence
+          path: build/windows-evidence/
+          if-no-files-found: warn
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure REVIEW dependency resolution
+        run: |
+          review_gradle_dir="$RUNNER_TEMP/menti-review-gradle"
+          mkdir -p "$review_gradle_dir/init.d"
+          cp tool/review_maven_central.init.gradle "$review_gradle_dir/init.d/review-central.gradle"
+          printf 'GRADLE_USER_HOME=%s\n' "$review_gradle_dir" >> "$GITHUB_ENV"
+      - name: Build isolated Android REVIEW
+        run: python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-apk
+      - name: Verify APK identity, signature and 16 KB layout
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -x "$sdk/build-tools/36.0.0/zipalign" ]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
+          python3 tool/check_apk_layout.py build/universe-apk/app-debug.apk             --build-tools "$sdk/build-tools/36.0.0"             --source "$GITHUB_SHA" --version 4.1.1 --build 56             --application-id com.example.mennyiment.review             --output build/universe-apk/apk-verification.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('build/universe-apk/app-debug.apk') != '' }}
+        with:
+          name: MennyiMent-4.1.1-Android-REVIEW
+          path: build/universe-apk/
+          if-no-files-found: error
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -no-snapshot
+          script: |
+            mkdir -p build/android-evidence
+            bash -c 'upgrade=0; python3 tool/verify_universe_upgrade.py build/universe-apk/app-debug.apk build/android-evidence > build/android-evidence/upgrade.log 2>&1 || upgrade=$?; cat build/android-evidence/upgrade.log; adb shell svc wifi disable; adb shell svc data disable; test_result=0; python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-device --device emulator-5554 --integration-test integration_test/menti_universe_device_test.dart > build/android-evidence/emulator.log 2>&1 || test_result=$?; cat build/android-evidence/emulator.log; adb exec-out screencap -p > build/android-evidence/emulator.png; test "$upgrade" -eq 0 && test "$test_result" -eq 0'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MennyiMent-4.1.1-Android-emulator-evidence
+          path: build/android-evidence/
+          if-no-files-found: warn

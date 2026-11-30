@@ -1,5 +1,6 @@
 import 'menti_game_cue.dart';
 import 'menti_universe_scene.dart';
+import 'menti_universe_sound.dart';
 
 import 'dart:async';
 import 'dart:math';
@@ -81,11 +82,12 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
       _offset = _step = 0;
       _failed = false;
     });
+    UniverseSoundScope.cue(context, ArcadeSound.note(_pattern.first));
     _showNext();
   }
 
   void _showNext() {
-    _preview = Timer(const Duration(milliseconds: 950), () {
+    _preview = Timer(Duration(milliseconds: [950, 790, 650][_level - 1]), () {
       if (!mounted) return;
       setState(() {
         if (_offset + 1 == _pattern.length) {
@@ -94,7 +96,10 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
           _offset++;
         }
       });
-      if (_phase == _MemoryPhase.showing) _showNext();
+      if (_phase == _MemoryPhase.showing) {
+        UniverseSoundScope.cue(context, ArcadeSound.note(_pattern[_offset]));
+        _showNext();
+      }
     });
   }
 
@@ -104,6 +109,10 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
         _practice = index != 0;
         _failedPractice = _practice;
       });
+      UniverseSoundScope.cue(
+        context,
+        _practice ? ArcadeSound.retry : ArcadeSound.low,
+      );
       return;
     }
     if (_phase != _MemoryPhase.input) return;
@@ -112,6 +121,7 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
         _phase = _MemoryPhase.result;
         _passed = false;
       });
+      UniverseSoundScope.cue(context, ArcadeSound.retry);
       return;
     }
     setState(() {
@@ -121,6 +131,12 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
         _passed = true;
       }
     });
+    UniverseSoundScope.cue(
+      context,
+      _passed && _phase == _MemoryPhase.result
+          ? ArcadeSound.clear
+          : ArcadeSound.note(index),
+    );
     if (_passed && _phase == _MemoryPhase.result) unawaited(_save());
   }
 
@@ -248,6 +264,25 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
                       key: const ValueKey('memory-input'),
                     ),
                   ),
+                if (_phase == _MemoryPhase.input)
+                  Row(
+                    children: [
+                      for (var count = 0; count < _pattern.length; count++)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3,
+                              vertical: 10,
+                            ),
+                            child: LinearProgressIndicator(
+                              value: count < _step ? 1 : 0,
+                              minHeight: 8,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 if (_practice || _phase == _MemoryPhase.input)
                   for (var n = 0; n < _icons.length; n++)
                     OutlinedButton.icon(
@@ -281,6 +316,18 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
                     onPressed: _saving || _failed ? null : _start,
                     child: Text(hu ? 'Új minta' : 'New pattern'),
                   ),
+                  if (_passed && _level < 3)
+                    OutlinedButton(
+                      onPressed: _saving || _failed
+                          ? null
+                          : () {
+                              _level++;
+                              _start();
+                            },
+                      child: Text(
+                        hu ? 'Nehézségi szint emelése' : 'Next difficulty',
+                      ),
+                    ),
                   TextButton(
                     onPressed: _saving || _failed
                         ? null

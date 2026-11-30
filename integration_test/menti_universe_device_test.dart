@@ -26,20 +26,100 @@ void main() {
 
     Future<void> tap(String key, {bool scroll = false}) async {
       final target = find.byKey(ValueKey(key));
-      if (scroll && target.hitTestable().evaluate().isEmpty) {
-        await t.scrollUntilVisible(
-          target,
-          150,
-          scrollable: find.byType(Scrollable).last,
-        );
+      if (scroll) {
+        final list = find.byType(Scrollable).first;
+        if (target.evaluate().isEmpty) {
+          final position = t.state<ScrollableState>(list).position;
+          position.jumpTo(position.minScrollExtent);
+          await t.pumpAndSettle();
+        }
+        if (target.evaluate().isEmpty) {
+          await t.scrollUntilVisible(target, 150, scrollable: list);
+        }
         await t.ensureVisible(target);
         await t.pumpAndSettle();
       }
+      for (var attempt = 0; attempt < 30; attempt++) {
+        final widget = target.evaluate().singleOrNull?.widget;
+        if (widget is! ButtonStyleButton || widget.onPressed != null) break;
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(target.hitTestable(), findsOneWidget, reason: 'Control $key');
       await t.tap(target);
       await t.pumpAndSettle();
     }
 
     await tap('universe-character-tap');
+    await tap('life-open-chat', scroll: true);
+    await t.enterText(
+      find.byKey(const ValueKey('life-chat-input')),
+      'a game idea',
+    );
+    await tap('life-chat-send');
+    expect(find.text('a game idea'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await tap('room-decor', scroll: true);
+    await tap('room-decor-star-lamp', scroll: true);
+    expect(find.text('In your room'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await tap('room-calendar', scroll: true);
+    await tap('room-event-try', scroll: true);
+    expect(find.byType(BackButton), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await tap('room-event-complete', scroll: true);
+    expect(find.text('Today’s event completed.'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await tap('room-savings', scroll: true);
+    await tap('savings-new-goal', scroll: true);
+    final title = find.byKey(const ValueKey('savings-title'));
+    final target = find.byKey(const ValueKey('savings-target'));
+    if (title.evaluate().isEmpty) {
+      await t.scrollUntilVisible(
+        title,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+    await t.ensureVisible(title);
+    await t.enterText(title, 'Cabin trip');
+    if (target.evaluate().isEmpty) {
+      await t.scrollUntilVisible(
+        target,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+    await t.ensureVisible(target);
+    await t.enterText(target, '65000');
+    await tap('savings-save-goal', scroll: true);
+    final goal = find.text('Cabin trip');
+    for (var attempt = 0; attempt < 30; attempt++) {
+      if (prefs
+              .getString('mennyiment_savings_goals_v1')
+              ?.contains('Cabin trip') ==
+          true) {
+        break;
+      }
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      prefs.getString('mennyiment_savings_goals_v1'),
+      contains('Cabin trip'),
+    );
+    if (goal.evaluate().isEmpty) {
+      await t.scrollUntilVisible(
+        goal,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+    expect(goal, findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
     await tap('nav-world');
     await tap('universe-place-observatory');
     await tap('universe-object', scroll: true);
@@ -70,10 +150,14 @@ void main() {
     }
     expect(find.text('Result: 3 / 3'), findsOneWidget);
     await tap('mai-end-week', scroll: true);
+    expect(find.byKey(const ValueKey('nav-games')), findsOneWidget);
 
     await tap('mai-memory', scroll: true);
     await tap('memory-symbol-0', scroll: true);
-    await t.tap(find.byKey(const ValueKey('memory-start')));
+    final memoryStart = find.byKey(const ValueKey('memory-start'));
+    await t.ensureVisible(memoryStart);
+    await t.pump();
+    await t.tap(memoryStart);
     await t.pump();
     final pattern = <int>[];
     for (var i = 0; i < 3; i++) {
@@ -89,7 +173,16 @@ void main() {
     await t.pumpAndSettle();
 
     await tap('universe-star-run', scroll: true);
-    await t.tap(find.byKey(const ValueKey('star-run-start')));
+    final start = find.byKey(const ValueKey('star-run-start'));
+    if (start.hitTestable().evaluate().isEmpty) {
+      await t.scrollUntilVisible(
+        start,
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.ensureVisible(start);
+    }
+    await t.tap(start);
     await t.pump();
     // Advance the actual frame loop, including several spawn/collision waves.
     for (var frame = 0; frame < 520; frame++) {
@@ -107,6 +200,14 @@ void main() {
     await tap('universe-diary-open');
     await prefs.reload();
     expect(prefs.getString('mennyiment_drinks_v1'), journal);
+    expect(
+      prefs.getString('mennyiment_life_complete_room_v1'),
+      contains('starLamp'),
+    );
+    expect(
+      prefs.getString('mennyiment_savings_goals_v1'),
+      contains('Cabin trip'),
+    );
     expect(t.takeException(), isNull);
   });
 }

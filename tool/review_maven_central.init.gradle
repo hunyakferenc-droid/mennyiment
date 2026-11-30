@@ -1,0 +1,33 @@
+// Alternate endpoint for the same public Maven Central releases on REVIEW CI.
+def addCentralMirror = { repositories ->
+    repositories.maven {
+        name = "ReviewMavenCentralMirror"
+        url = uri("https://maven-central.storage-download.googleapis.com/maven2")
+    }
+}
+
+gradle.beforeSettings { settings ->
+    def plugins = settings.pluginManagement.repositories
+    addCentralMirror(plugins)
+    plugins.google {
+        content {
+            includeGroupByRegex("com\\.android(\\..*)?")
+            includeGroupByRegex("androidx(\\..*)?")
+            includeGroupByRegex("com\\.google(\\..*)?")
+        }
+    }
+    plugins.gradlePluginPortal()
+    addCentralMirror(settings.dependencyResolutionManagement.repositories)
+}
+
+gradle.beforeProject { project ->
+    addCentralMirror(project.buildscript.repositories)
+}
+
+gradle.settingsEvaluated { settings ->
+    if (settings.dependencyResolutionManagement.repositoriesMode.get().name() != "FAIL_ON_PROJECT_REPOS") {
+        gradle.beforeProject { project ->
+            addCentralMirror(project.repositories)
+        }
+    }
+}

@@ -1,5 +1,7 @@
+import 'menti_life_trail.dart';
 import 'menti_game_cue.dart';
 import 'menti_universe_scene.dart';
+import 'menti_universe_sound.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -533,6 +535,51 @@ class _MaiMentiState extends State<MaiMenti> with WidgetsBindingObserver {
                 ),
               ],
               if (completed < 28 && !available) Text(s.adventureNoPenalty),
+              if (widget.view != MaiMentiView.full)
+                LifeTrail(
+                  completed: completed,
+                  titles: [
+                    for (final chapter in _chapters)
+                      for (final station in chapter) station.title(hu),
+                  ],
+                  onInspect: (index) => showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (sheet) => SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 3, 20, 22),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              _chapters[index ~/ 7][index % 7].title(hu),
+                              style: Theme.of(sheet).textTheme.titleLarge,
+                            ),
+                            if (index < completed)
+                              Text(
+                                DateFormat.yMMMd(s.localeName)
+                                    .format(parseClubDay(dates[index])),
+                              ),
+                            if (index == completed && !available)
+                              Text(s.adventureNoPenalty),
+                            if (index == completed && available)
+                              FilledButton(
+                                onPressed: () {
+                                  Navigator.pop(sheet);
+                                  Navigator.pop(context);
+                                  unawaited(_startAdventure());
+                                },
+                                child: Text(
+                                  hu ? 'Kaland indítása' : 'Start adventure',
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               for (final (weekIndex, stations) in _chapters.indexed)
                 ExpansionTile(
                   initiallyExpanded: weekIndex == (summary ?? chapter),
@@ -837,26 +884,68 @@ class _MaiRhythm extends StatefulWidget {
   State<_MaiRhythm> createState() => _MaiRhythmState();
 }
 
-class _MaiRhythmState extends State<_MaiRhythm> {
+class _MaiRhythmState extends State<_MaiRhythm> with WidgetsBindingObserver {
   final game = MentiRhythm(initialLength: 1, roundLimit: 3);
   late int _previous = widget.record.record.best;
   bool _saving = false;
   bool _failed = false;
   String? _feedback;
   Timer? _beat;
+  Timer? _preview;
+  int? _lit;
+  int _difficulty = 1;
+  bool _practice = false;
   bool _missedBeat = false;
   bool _early = false;
 
-  int get _secondsPerMove => (widget.quickPattern ? 5 : 9) - (game.round - 1);
+  int get _secondsPerMove =>
+      (widget.quickPattern ? 5 : [12, 9, 6][_difficulty]) - (game.round - 1);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void dispose() {
     _beat?.cancel();
+    _preview?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (game.phase == RhythmPhase.input && !_ended) _armBeat();
+      return;
+    }
+    _beat?.cancel();
+    _preview?.cancel();
+    if (_lit != null) setState(() => _lit = null);
+  }
+
+  void _demonstrate(int index) {
+    _preview?.cancel();
+    if (index == game.sequence.length) {
+      setState(() => _lit = null);
+      return;
+    }
+    setState(() => _lit = index);
+    UniverseSoundScope.cue(
+      context,
+      ArcadeSound.note(game.sequence[index].index),
+    );
+    _preview = Timer(
+      Duration(milliseconds: [760, 570, 420][_difficulty]),
+      () => _demonstrate(index + 1),
+    );
   }
 
   void _armBeat() {
     _beat?.cancel();
+    if (_practice) return;
     _beat = Timer(Duration(seconds: _secondsPerMove), () {
       if (!mounted || game.phase != RhythmPhase.input) return;
       final hu = appStrings(context).localeName == 'hu';
@@ -866,6 +955,7 @@ class _MaiRhythmState extends State<_MaiRhythm> {
             ? 'Késői koppintás. Lejárt az idő.'
             : 'Too late. Time ran out.';
       });
+      UniverseSoundScope.cue(context, ArcadeSound.retry);
       unawaited(_save());
     });
   }
@@ -890,6 +980,11 @@ class _MaiRhythmState extends State<_MaiRhythm> {
           ? s.rhythmMistake
           : (hu ? 'Találat!' : 'Correct!');
     });
+    UniverseSoundScope.cue(context, switch (game.phase) {
+      RhythmPhase.mistake => ArcadeSound.retry,
+      RhythmPhase.finished => ArcadeSound.clear,
+      _ => ArcadeSound.note(action.index),
+    });
     if (_ended) {
       unawaited(_save());
     } else if (game.phase == RhythmPhase.input) {
@@ -903,7 +998,7 @@ class _MaiRhythmState extends State<_MaiRhythm> {
       game.phase == RhythmPhase.mistake;
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saving || _practice) return;
     setState(() {
       _saving = true;
       _failed = false;
@@ -960,6 +1055,12 @@ class _MaiRhythmState extends State<_MaiRhythm> {
     bool demo,
   ) {
     final s = appStrings(context);
+    final lit = _lit;
+    IconData moveIcon(RhythmAction action) => switch (action) {
+      RhythmAction.stretch => Icons.unfold_more_outlined,
+      RhythmAction.left => Icons.arrow_back,
+      RhythmAction.right => Icons.arrow_forward,
+    };
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -987,19 +1088,52 @@ class _MaiRhythmState extends State<_MaiRhythm> {
             if (!_ended)
               MentiGameCue(
                 place: UniversePlace.arcade,
-                icon: demo ? Icons.graphic_eq : Icons.timer_outlined,
+                icon: lit != null
+                    ? moveIcon(game.sequence[lit])
+                    : demo
+                    ? Icons.graphic_eq
+                    : Icons.timer_outlined,
                 label: demo
                     ? (hu ? 'Figyeld a ritmust' : 'Watch the rhythm')
                     : (hu ? 'Te jössz' : 'Your turn'),
-                beat: (game.phase, game.round, game.entered),
-                duration: demo ? null : Duration(seconds: _secondsPerMove),
+                beat: (game.phase, game.round, game.entered, lit),
+                duration: demo || _practice
+                    ? null
+                    : Duration(seconds: _secondsPerMove),
               ),
             if (demo) ...[
-              Text(
-                hu
-                    ? '$_secondsPerMove másodperc mozdulatonként'
-                    : '$_secondsPerMove seconds per move',
-              ),
+              if (game.round == 1 && widget.adventureSave == null)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final (index, title)
+                        in (hu
+                                ? ['Lassú', 'Normál', 'Gyors']
+                                : ['Slow', 'Normal', 'Fast'])
+                            .indexed)
+                      ChoiceChip(
+                        label: Text(title),
+                        selected: _difficulty == index,
+                        onSelected: lit != null
+                            ? null
+                            : (_) => setState(() => _difficulty = index),
+                      ),
+                    FilterChip(
+                      key: const ValueKey('rhythm-practice'),
+                      label: Text(hu ? 'Gyakorlás' : 'Practice'),
+                      selected: _practice,
+                      onSelected: lit != null
+                          ? null
+                          : (v) => setState(() => _practice = v),
+                    ),
+                  ],
+                ),
+              if (!_practice)
+                Text(
+                  hu
+                      ? '$_secondsPerMove másodperc mozdulatonként'
+                      : '$_secondsPerMove seconds per move',
+                ),
               Text(
                 game.round == 1
                     ? (hu
@@ -1008,14 +1142,47 @@ class _MaiRhythmState extends State<_MaiRhythm> {
                     : (hu ? 'Jegyezd meg a sorrendet' : 'Remember the order'),
               ),
               for (final (index, action) in game.sequence.indexed)
-                Text(
-                  '${index + 1}. ${label(action)}',
-                  key: ValueKey('mai-cue-$index'),
+                AnimatedContainer(
+                  duration: MentiMotionScope.animateOf(context)
+                      ? const Duration(milliseconds: 140)
+                      : Duration.zero,
+                  decoration: BoxDecoration(
+                    color: lit == index
+                        ? Theme.of(context).colorScheme.primaryContainer
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          moveIcon(action),
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${index + 1}. ${label(action)}',
+                          key: ValueKey('mai-cue-$index'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+              TextButton.icon(
+                key: const ValueKey('rhythm-preview'),
+                onPressed: () => _demonstrate(0),
+                icon: const Icon(Icons.graphic_eq),
+                label: Text(hu ? 'Minta lejátszása' : 'Play pattern'),
+              ),
               FilledButton(
                 key: const ValueKey('mai-ready'),
                 onPressed: () {
+                  _preview?.cancel();
                   setState(() {
+                    _lit = null;
                     while (game.phase == RhythmPhase.demonstration) {
                       game.next();
                     }
@@ -1041,10 +1208,11 @@ class _MaiRhythmState extends State<_MaiRhythm> {
             ],
             if (!_ended)
               for (final action in RhythmAction.values)
-                OutlinedButton(
+                OutlinedButton.icon(
                   key: ValueKey('mai-hit-${action.name}'),
                   onPressed: () => _hit(action),
-                  child: Text(label(action)),
+                  icon: Icon(moveIcon(action)),
+                  label: Text(label(action)),
                 ),
             if (!_ended)
               Text(

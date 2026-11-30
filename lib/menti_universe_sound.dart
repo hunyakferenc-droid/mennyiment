@@ -9,11 +9,28 @@ import 'app_language.dart';
 const universeMuteKey = 'mennyiment_universe_mute_v1';
 const universeVolumeKey = 'mennyiment_universe_volume_v1';
 
+enum ArcadeSound {
+  low('beat-low'),
+  middle('beat-mid'),
+  high('beat-high'),
+  clear('round-clear'),
+  retry('round-retry');
+
+  const ArcadeSound(this.asset);
+  final String asset;
+
+  static ArcadeSound note(int index) => values[index];
+}
+
 class UniverseSoundScope extends StatefulWidget {
   const UniverseSoundScope({super.key, required this.child});
   final Widget child;
 
   static VoidCallback? chimeOf(BuildContext context) => _of(context)?.chime;
+
+  static void cue(BuildContext context, ArcadeSound sound) {
+    _of(context)?.chime('assets/life_complete/audio/${sound.asset}.mp4');
+  }
 
   static _UniverseSoundState? _of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_SoundInherited>()?.state;
@@ -25,10 +42,13 @@ class UniverseSoundScope extends StatefulWidget {
 class _UniverseSoundState extends State<UniverseSoundScope>
     with WidgetsBindingObserver {
   bool _muted = true, _ready = false, _writing = false, _failed = false;
-  bool _playing = false, _foreground = true;
+  bool _foreground = true;
   double _volume = .45;
   int _revision = 0;
-  VideoPlayerController? _controller;
+  VideoPlayerController? _active;
+  final _players = <String, VideoPlayerController>{};
+  final _initializing = <String, Future<void>>{};
+  int _request = 0;
 
   @override
   void initState() {
@@ -77,7 +97,8 @@ class _UniverseSoundState extends State<UniverseSoundScope>
       if (mounted) {
         _failed = false;
         if (_muted) {
-          await _controller?.pause();
+          _request++;
+          await _active?.pause();
         } else {
           chime();
         }
@@ -98,43 +119,56 @@ class _UniverseSoundState extends State<UniverseSoundScope>
     }
   }
 
-  void chime() => unawaited(_play());
+  void chime([String asset = 'assets/universe/chime.mp4']) =>
+      unawaited(_play(asset));
 
-  Future<void> _play() async {
-    if (!_ready || _muted || _volume == 0 || _playing || !_foreground) return;
-    _playing = true;
-    final player = _controller ??= VideoPlayerController.asset(
-      'assets/universe/chime.mp4',
+  Future<void> _play(String asset) async {
+    if (!_ready || _muted || _volume == 0 || !_foreground) return;
+    final ticket = ++_request;
+    final player = _players.putIfAbsent(
+      asset,
+      () => VideoPlayerController.asset(asset),
     );
     try {
-      if (!player.value.isInitialized) await player.initialize();
-      if (!mounted || _muted || !_foreground) return;
+      await _initializing.putIfAbsent(asset, player.initialize);
+      if (!mounted || ticket != _request) return;
+      final previous = _active;
+      _active = player;
+      if (previous != null) await previous.pause();
       await player.setVolume(_volume);
       await player.seekTo(Duration.zero);
-      if (mounted && !_muted && _foreground) await player.play();
+      if (mounted && ticket == _request && !_muted && _foreground) {
+        await player.play();
+      }
     } catch (_) {
-      if (identical(_controller, player)) {
-        _controller = null;
+      if (identical(_players[asset], player)) {
+        _players.remove(asset);
+        _initializing.remove(asset);
+        if (identical(_active, player)) _active = null;
         unawaited(player.dispose());
       }
-    } finally {
-      _playing = false;
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
-    if (!_foreground) unawaited(_controller?.pause());
+    if (!_foreground) {
+      _request++;
+      unawaited(_active?.pause());
+    }
   }
 
   @override
   void dispose() {
     _foreground = false;
     WidgetsBinding.instance.removeObserver(this);
-    final player = _controller;
-    _controller = null;
-    unawaited(player?.dispose());
+    _active = null;
+    for (final player in _players.values) {
+      unawaited(player.dispose());
+    }
+    _players.clear();
+    _initializing.clear();
     super.dispose();
   }
 

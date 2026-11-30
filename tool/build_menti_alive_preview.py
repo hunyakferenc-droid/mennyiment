@@ -60,8 +60,10 @@ with tempfile.TemporaryDirectory(prefix='mennyiment-alive-review-')as directory:
  else:
   shutil.copyfile(built/'app-debug.apk',a.output/'app-debug.apk')
   (a.output/'app-debug.apk.sha256').write_text(hashlib.sha256((a.output/'app-debug.apk').read_bytes()).hexdigest()+'  app-debug.apk\n')
- shutil.copyfile(work/('docs/menti-universe/atadas-hu.md' if a.universe else 'docs/play-3.3/kiprobalas-hu.md' if a.home else 'docs/menti-animation-studio/kiprobalas-hu.md' if a.studio else 'docs/menti-beta/kiprobalas-hu.md'),a.output/'OLVASDEL-REVIEW.txt')
+ shutil.copyfile(work/('docs/menti-life-complete/atadas-hu.md' if a.universe else 'docs/play-3.3/kiprobalas-hu.md' if a.home else 'docs/menti-animation-studio/kiprobalas-hu.md' if a.studio else 'docs/menti-beta/kiprobalas-hu.md'),a.output/'OLVASDEL-REVIEW.txt')
  if a.universe:
-  shutil.copytree(work/'docs/menti-universe',a.output/'utmutatok')
- (a.output/'build-info.txt').write_text(f'source_commit={source}\nversion={version}\nvariant={"universe-review" if a.universe else "home-review" if a.home else "developer-preview"}\napplication_id=com.example.mennyiment.review\napproved_media=0\nreview_media={len(catalog["clips"])}\nurl=http://127.0.0.1:7357\n')
+  for name in ('menti-universe','menti-life-41','menti-life-complete','menti-life'):
+   shutil.copytree(work/'docs'/name,a.output/'utmutatok'/name)
+  shutil.copyfile(work/'docs/play-internal-3.8-hu.md',a.output/'utmutatok/play-internal-3.8-hu.md')
+ (a.output/'build-info.txt').write_text(f'source_commit={source}\nversion={version}\nvariant={"universe-review" if a.universe else "home-review" if a.home else "developer-preview"}\napplication_id=com.example.mennyiment.review\napproved_media={len(json.loads((work/'assets/menti_life/catalog.json').read_text())['clips'])}\nreview_media={len(catalog["clips"])}\nurl=http://127.0.0.1:7357\n')
 print('Isolated developer preview built:',a.output)

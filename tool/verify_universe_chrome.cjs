@@ -21,7 +21,7 @@ async function tap(page, locator) {
   }
   assert(box);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForTimeout(380);
+  await page.waitForTimeout(440);
 }
 
 async function metrics(page) {
@@ -33,6 +33,31 @@ async function metrics(page) {
   return Object.fromEntries(metrics.filter(item =>
     ['JSHeapUsedSize', 'JSHeapTotalSize', 'Nodes', 'Documents'].includes(item.name))
     .map(item => [item.name, item.value]));
+}
+
+async function capture(page, name) {
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(750);
+  await page.screenshot({path: path.join(output, name + '.png')});
+}
+
+async function mediaImport(page) {
+  await tap(page, role(page, 'button', /További műveletek/));
+  const preview = role(page, 'menuitem', /Környezeti média előnézete/)
+    .or(role(page, 'button', /Környezeti média előnézete/)).first();
+  await preview.evaluate(item => item.click());
+  const pending = page.waitForEvent('filechooser');
+  await tap(page, role(page, 'button', 'Helyi kép kiválasztása'));
+  const chooser = await pending;
+  await chooser.setFiles(path.resolve('assets/life/home.webp'));
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (/Helyi próbakép/.test(await page.locator('body').ariaSnapshot())) break;
+    await page.waitForTimeout(500);
+  }
+  assert.match(await page.locator('body').ariaSnapshot(), /Helyi próbakép/);
+  await tap(page, role(page, 'button', 'Beépített kép visszaállítása'));
+  assert.match(await page.locator('body').ariaSnapshot(), /Beépített kép/);
+  await tap(page, role(page, 'button', 'Vissza'));
 }
 
 (async () => {
@@ -49,6 +74,7 @@ async function metrics(page) {
       const key = lang + '-' + family;
       const context = await browser.newContext({
         viewport: { width, height: 860 },
+        timezoneId: 'Europe/Budapest',
         reducedMotion: 'no-preference',
         ...(key === 'hu-boy' && process.env.MENTI_RECORD_VIDEO === '1'
           ? {recordVideo: {dir: output, size: {width: 420, height: 860}}} : {}),
@@ -101,19 +127,31 @@ async function metrics(page) {
       const homeReadyMs = Date.now() - start;
       // Let the welcome clip return to the unchanged portrait.
       await page.waitForTimeout(4100);
-      await page.screenshot({path: path.join(output, key + '-otthon.png')});
+      await capture(page, key + '-otthon');
       const current = await metrics(page);
       await tap(page, pet);
       await page.waitForTimeout(1800);
       const clips = [...initialMotion, ...await page.evaluate(() => window.mentiClips)];
+      if (key === 'hu-boy') await mediaImport(page);
+      await tap(page, role(page, 'button', hu ? 'Beszélgetés a kanapén' : 'Chat on the sofa'));
+      const gameIdea = role(page, 'button', hu ? 'Játékötlet' : 'Game idea');
+      try {
+        await tap(page, gameIdea);
+      } catch (error) {
+        await page.screenshot({path: path.join(output, key + '-chat-error.png')});
+        throw new Error(await page.locator('body').ariaSnapshot(), {cause: error});
+      }
+      await capture(page, key + '-beszelgetes');
+      await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       await tap(page, role(page, 'tab', hu ? 'Világ' : 'World'));
+      await capture(page, key + '-terkep');
       const forest = role(page, 'button', hu ? /Kalanderdő/ : /Adventure Woods/);
       await tap(page, forest);
-      await page.screenshot({path: path.join(output, key + '-kaland.png')});
+      await capture(page, key + '-kaland');
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       const observatory = role(page, 'button', hu ? /Csillagpark/ : /Starlight Park/);
       await tap(page, observatory);
-      await page.screenshot({path: path.join(output, key + '-csillagpark.png')});
+      await capture(page, key + '-csillagpark');
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       await tap(page, role(page, 'tab', hu ? 'Játék' : 'Play'));
       await tap(page, role(page, 'button', hu ? /Csillagfutam/ : /Star Run/));
@@ -124,19 +162,22 @@ async function metrics(page) {
         await page.keyboard.press(move % 2 === 0 ? 'ArrowLeft' : 'ArrowRight');
         await page.waitForTimeout(450);
       }
-      await page.screenshot({path: path.join(output, key + '-jatek.png')});
+      await capture(page, key + '-jatek');
       await role(page, 'button', hu ? 'Új menet' : 'Play again').waitFor({state: 'visible',timeout: 45000});
       const saved = await page.evaluate(key => localStorage.getItem(key), pref('drinks_v1'));
       assert.equal(saved, fixture[pref('drinks_v1')]);
       assert.deepEqual(errors, []);
       const recording = page.video() && await page.video().path();
       await context.close();
-      if (recording) fs.renameSync(recording, path.join(output, 'MennyiMent-4.0-bemutato.webm'));
+      if (recording) fs.renameSync(recording, path.join(output, 'MennyiMent-4.1-bemutato.webm'));
       evidence.runs.push({ lang, family, width, homeReadyMs, memory: current, offlineRun: true, journalPreserved: true,
         build,
         externalRequests, clips: [...new Set(clips.map(clip => clip.src.split('/').at(-1)))] });
       if (baseline) {
-        const before = await browser.newContext({ viewport: {width, height: 860} });
+        const before = await browser.newContext({
+          viewport: {width, height: 860},
+          timezoneId: 'Europe/Budapest',
+        });
         await before.addInitScript(values => {
           for (const [name, value] of Object.entries(values)) localStorage.setItem(name, value);
         }, fixture);
