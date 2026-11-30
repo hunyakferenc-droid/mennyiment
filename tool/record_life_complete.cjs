@@ -185,8 +185,15 @@ async function identityRoutes(page) {
   await tap(page, 'Vissza');
 
   await tap(page, /Tükör · Menti Studio/);
+  await tap(page, 'Ruházat');
+  await tap(page, /Alap szett · extra/);
   await shot(page, 'hu-studio');
-  await page.waitForTimeout(3600);
+  await tap(page, 'Mentés');
+  await page.waitForFunction(([identity,look]) => {
+    const read = key => JSON.parse(JSON.parse(localStorage.getItem(key)));
+    return read(identity)?.profile?.visual?.outfit === 'basic-alt' && read(look)?.active === false;
+  }, [pref('identity_v22'),pref('complete_look_v1')]);
+  await page.waitForTimeout(2600);
   await tap(page, 'Vissza');
 
   await tap(page, 'Világ');

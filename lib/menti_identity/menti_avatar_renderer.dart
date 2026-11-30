@@ -28,6 +28,7 @@ class MentiAvatarRenderer extends StatelessWidget {
     this.reaction,
     this.showBackground = true,
     this.animate = false,
+    this.respectCompleteLook = true,
   });
   final VoidCallback? onTap;
   final MentiIdentityProfile profile;
@@ -35,6 +36,7 @@ class MentiAvatarRenderer extends StatelessWidget {
   final String? reaction;
   final bool showBackground;
   final bool animate;
+  final bool respectCompleteLook;
 
   /// Actual source files used by the current premium composition.
   static List<String> layers(
@@ -87,7 +89,7 @@ class MentiAvatarRenderer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final complete = CompleteLookScope.of(context);
+    final complete = respectCompleteLook ? CompleteLookScope.of(context) : null;
     if (complete?.ready == true && complete!.selection.active) {
       return MentiAnimationPlayer(
         onTap: onTap,

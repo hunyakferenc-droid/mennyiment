@@ -355,7 +355,11 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   children: [
-                    MentiAvatarRenderer(profile: preset.profile, size: 96),
+                    MentiAvatarRenderer(
+                      profile: preset.profile,
+                      size: 96,
+                      respectCompleteLook: !widget.layered,
+                    ),
                     Text(
                       preset.name,
                       style: Theme.of(context).textTheme.titleMedium,
@@ -451,6 +455,7 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
                     child: Center(
                       child: MentiAvatarRenderer(
                         key: const ValueKey('studio-large-preview'),
+                        respectCompleteLook: !widget.layered,
                         profile: profile,
                         reaction: _tab == 4 ? profile.reaction.style : null,
                         size: math.min(
@@ -494,6 +499,7 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
                       fit: BoxFit.contain,
                       child: MentiAvatarRenderer(
                         key: const ValueKey('studio-live-preview'),
+                        respectCompleteLook: !widget.layered,
                         profile: profile,
                         reaction: _tab == 4 ? profile.reaction.style : null,
                         animate: false,

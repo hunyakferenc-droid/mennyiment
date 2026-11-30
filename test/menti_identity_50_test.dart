@@ -1,3 +1,10 @@
+import 'package:flutter/material.dart';
+import 'package:mennyiment/l10n/generated/app_localizations.dart';
+import 'package:mennyiment/menti_animation_player.dart';
+import 'package:mennyiment/menti_complete_looks.dart';
+import 'package:mennyiment/menti_identity/menti_avatar_renderer.dart';
+import 'package:mennyiment/menti_identity/menti_identity.dart';
+import 'package:mennyiment/menti_identity/menti_premium_renderer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mennyiment/data_backup.dart';
 import 'package:mennyiment/data_restore.dart';
@@ -14,6 +21,59 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+    'a layered draft renders while the equipped full look stays active',
+    (tester) async {
+      const look = CompleteLookSelection(
+        active: true,
+        lookId: 'boy-festival-v1',
+      );
+      SharedPreferences.setMockInitialValues({
+        CompleteLookStore.key: look.encode(),
+      });
+      final store = CompleteLookStore();
+      await store.load();
+      final selected = MentiIdentityProfile(
+        visual: MentiVisualProfile({'outfit': 'basic-alt'}),
+      );
+      await tester.pumpWidget(
+        CompleteLookScope(
+          store: store,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Row(
+                children: [
+                  MentiAvatarRenderer(
+                    profile: MentiIdentityProfile(),
+                    size: 100,
+                  ),
+                  MentiAvatarRenderer(
+                    profile: selected,
+                    size: 100,
+                    respectCompleteLook: false,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(MentiAnimationPlayer), findsOneWidget);
+      final gate = tester.widget<MentiMaterialGate>(
+        find.byType(MentiMaterialGate),
+      );
+      final composition = gate.child as MentiPremiumComposition;
+      expect(composition.profile.visual.value('outfit'), 'basic-alt');
+      expect(store.selection.active, isTrue);
+      expect(store.selection.lookId, look.lookId);
+      await tester.pumpWidget(const SizedBox.shrink());
+      store.dispose();
+    },
+  );
 
   test('210 distinct bilingual lines can be reached offline', () async {
     final collection = await IdentityDialogue.load();
