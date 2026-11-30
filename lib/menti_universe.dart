@@ -184,14 +184,15 @@ class _UniverseVisitState extends State<UniverseVisit> {
       CompanionPrompt.discover => LifeTopic.journey,
       CompanionPrompt.celebrate => LifeTopic.result,
       CompanionPrompt.encourage => LifeTopic.goal,
-      CompanionPrompt.touch || CompanionPrompt.pause => LifeTopic.mood,
-      _ => LifeTopic.returning,
+      CompanionPrompt.pause => LifeTopic.mood,
+      CompanionPrompt.greet => LifeTopic.returning,
+      CompanionPrompt.touch => null,
     };
     UniverseSoundScope.chimeOf(context)?.call();
     setState(() {
       _prompt = prompt;
       _turn++;
-      _localReply = _dialogue?.reply(topic, _tone, hu);
+      _localReply = topic == null ? null : _dialogue?.reply(topic, _tone, hu);
       _lastLocalPresentation = session?.home?.presentations ?? 0;
     });
     if (widget.home && prompt == CompanionPrompt.touch) {
