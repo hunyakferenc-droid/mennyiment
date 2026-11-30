@@ -1,3 +1,4 @@
+import 'menti_star_run.dart' show starRunRecordKey;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'menti_access.dart';
@@ -242,6 +243,7 @@ void validateRestoreValue(String key, Object value) {
   const lists = {'mennyiment_favorites_v1', 'mennyiment_reflection_days_v1',
     'mennyiment_menti_rewards_v1'};
   const bools = {'mennyiment_reduce_motion_v1', 'mennyiment_character_setup_complete_v1'};
+  if (key == starRunRecordKey) { require(value is int && value >= 0); return; }
   const ints = {'mennyiment_studio_background_v2', 'mennyiment_savings_baseline_v1',
     'mennyiment_finance_baseline_v1', 'mennyiment_budget_v2', 'mennyiment_avatar_v1',
     'mennyiment_hat_v1', 'mennyiment_accessory_v1'};

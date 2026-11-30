@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mennyiment/main.dart';
+import 'package:mennyiment/menti_star_run.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/adult_access_fixture.dart';
+
+void main() {
+  for (final language in ['hu', 'en']) {
+    testWidgets('Universe at 320px / 200% ($language)', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const journal =
+          '[{"name":"Tea","ml":250,"percent":0,"time":"2026-11-20T12:00:00"}]';
+      SharedPreferences.setMockInitialValues({
+        adultAccessKey: adultAccessValue,
+        'mennyiment_locale_v1': language,
+        'mennyiment_reduce_motion_v1': true,
+        'mennyiment_drinks_v1': journal,
+        starRunRecordKey: 7,
+      });
+      await tester.pumpWidget(const MennyiMentApp());
+      await tester.pumpAndSettle();
+      Future<void> tap(String key) async {
+        final target = find.byKey(ValueKey(key)).hitTestable();
+        expect(target, findsOneWidget);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('universe-character-tap');
+      expect(
+        find.textContaining(language == 'hu' ? 'csengő' : 'doorbell'),
+        findsOneWidget,
+      );
+      for (final place in ['forest', 'observatory', 'arcade']) {
+        await tap('nav-world');
+        await tap('universe-place-$place');
+        expect(find.byKey(const ValueKey('universe-visitor')), findsOneWidget);
+        final object = find.byKey(const ValueKey('universe-object'));
+        await tester.scrollUntilVisible(
+          object,
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.ensureVisible(object);
+        await tap('universe-object');
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
+      await tap('nav-journal');
+      await tap('universe-diary-open');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('mennyiment_drinks_v1'), journal);
+      expect(prefs.getInt(starRunRecordKey), 7);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

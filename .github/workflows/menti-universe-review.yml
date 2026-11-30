@@ -1,0 +1,82 @@
+name: Menti Universe REVIEW
+
+on:
+  push:
+    branches: [feature/menti-universe-40]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: menti-universe-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+
+jobs:
+  flutter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+      - name: Verify Flutter and preservation
+        run: |
+          git diff --check HEAD^ HEAD
+          git diff --exit-code 5882c1e9d3ed5187c8cb967892b2111501831a69 HEAD -- assets lib/assets tool/menti_alive/review_assets tool/menti_animation_studio/review_assets
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub --concurrency=2 --reporter expanded
+      - name: Build offline Windows/Chrome REVIEW
+        run: |
+          python3 tool/build_menti_alive_preview.py --home --universe --platform web --output build/universe-web
+          (cd build/universe-web && zip -qr ../MennyiMent-4.0-Windows-REVIEW.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MennyiMent-4.0-Windows-REVIEW
+          path: build/MennyiMent-4.0-Windows-REVIEW.zip
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build isolated Android REVIEW
+        run: python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MennyiMent-4.0-Android-REVIEW
+          path: build/universe-apk/
+          if-no-files-found: error
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -no-snapshot
+          script: python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-device --device emulator-5554 --integration-test integration_test/menti_universe_device_test.dart

@@ -15,6 +15,7 @@ Future<void> main() async {
   runApp(
     MennyiMentApp(
       reviewHome: true,
+      universeReview: const bool.fromEnvironment('MENTI_UNIVERSE_REVIEW'),
       animationCatalog: () async => MentiStudioPlaybackCatalog(
         MentiAnimationCatalog.decode(
           await rootBundle.loadString('assets/menti_life/catalog.json'),

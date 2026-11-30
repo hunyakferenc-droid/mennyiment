@@ -1,3 +1,6 @@
+import 'menti_universe.dart';
+import 'menti_universe_scene.dart';
+import 'menti_star_run.dart';
 import 'menti_favorites_store.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -60,8 +63,8 @@ void main() {
 }
 
 class MennyiMentApp extends StatefulWidget {
-  const MennyiMentApp({super.key, this.reviewHome = false, this.animationCatalog});
-  final bool reviewHome;
+  const MennyiMentApp({super.key, this.reviewHome = false, this.universeReview = false, this.animationCatalog});
+  final bool reviewHome, universeReview;
   final Future<MentiAnimationCatalog> Function()? animationCatalog;
 
   @override
@@ -120,7 +123,7 @@ class _MennyiMentAppState extends State<MennyiMentApp> {
       }
     return ListenableBuilder(listenable: language, builder: (context, _) => AppLanguageScope(language: language, child: MaterialApp(
       key: ValueKey(_epoch),
-      builder: (context, child) => MentiAccessScope(settings: access, child: MentiIdentityScope(child: MentiExperienceScope(child: MentiMotionScope(child: CompleteLookScope(child: MentiAnimationScope(homeReactions: widget.reviewHome ? homeReactions : null, catalogLoader: widget.animationCatalog, child: child!)))))),
+      builder: (context, child) => MentiAccessScope(settings: access, child: MentiIdentityScope(child: MentiExperienceScope(child: MentiMotionScope(child: CompleteLookScope(child: MentiAnimationScope(homeReactions: homeReactions, catalogLoader: widget.animationCatalog, child: child!)))))),
       locale: language.locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -128,14 +131,15 @@ class _MennyiMentAppState extends State<MennyiMentApp> {
       debugShowCheckedModeBanner: false,
       title: 'MennyiMent?',
       theme: MentiDesign.theme,
-      home: MentiStartGate(onRestored: restored, child: HomePage(offerIntro: _offerIntro)),
+      home: MentiStartGate(onRestored: restored, child: HomePage(offerIntro: _offerIntro, historicalPreview: widget.reviewHome && !widget.universeReview)),
     )));
     });
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.offerIntro = false});
+  const HomePage({super.key, this.offerIntro = false, this.historicalPreview = false});
+  final bool historicalPreview;
   final bool offerIntro;
 
   @override
@@ -984,8 +988,194 @@ void updateMentiMessage(MentiMood mood) {
     ),
   );
 
+  int _universeTab = 0;
+
+  void _goTo(int index) {
+    setState(() => _universeTab = index);
+  }
+
+  void _openUniversePlace(UniversePlace place) {
+    final s = appStrings(context);
+    final hu = s.localeName == 'hu';
+    final content = switch (place) {
+      UniversePlace.forest => [
+        const MaiMenti(name: 'Menti', character: SizedBox.shrink(), view: MaiMentiView.journey),
+        UniverseAction(icon: Icons.hiking, title: s.adventureTitle, onTap: _openAdventures),
+      ],
+      UniversePlace.observatory => [
+        UniverseAction(icon: Icons.favorite_outline, title: s.adventureOpenWellbeing, onTap: _openWellbeingJournal),
+        UniverseAction(icon: Icons.edit_note, title: s.dailyMood, onTap: _progressReady && !_reflectionBusy ? _saveDailyReflection : null),
+      ],
+      UniversePlace.arcade => [
+        UniverseAction(icon: Icons.auto_awesome, title: hu ? 'Csillagfutam' : 'Star Run',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MentiStarRun()))),
+        const MaiMenti(name: 'Menti', character: SizedBox.shrink(), view: MaiMentiView.arcade),
+      ],
+      UniversePlace.home => <Widget>[],
+    };
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (context) => Scaffold(
+        appBar: AppBar(title: Text(place.title(context))),
+        body: UniverseVisit(place: place, actions: content),
+      ),
+    ));
+  }
+
+  void _settings() => Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => MentiSettingsPage(onOpenBackup: _openDataBackup),
+  ));
+
+  Widget _buildUniverse(BuildContext context) {
+    final s = appStrings(context);
+    final hu = s.localeName == 'hu';
+    final adult = MentiAccessScope.adultOf(context);
+    final experience = MentiExperienceScope.of(context);
+    final session = MentiAnimationScope.of(context)?.home;
+    _reviewHomeSession = session;
+    final route = ModalRoute.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(_reviewHomeSession, session)) {
+        session?.visibility(_universeTab == 0 && (route?.isCurrent ?? true));
+      }
+    });
+    final places = [
+      for (final place in UniversePlace.values.skip(1))
+        UniverseAction(
+          key: ValueKey('universe-place-${place.name}'),
+          icon: place.icon,
+          tint: place.palette(true).$3,
+          title: place.title(context),
+          subtitle: switch (place) {
+            UniversePlace.forest => hu ? 'A 28 állomásos kaland útvonala' : 'Follow the 28-stop journey',
+            UniversePlace.observatory => hu ? 'Távcső és közérzetnapló' : 'Telescope and wellbeing journal',
+            UniversePlace.arcade => hu ? 'Ritmus, minták és csillaggyűjtés' : 'Rhythm, patterns and star collecting',
+            UniversePlace.home => null,
+          },
+          onTap: () => _openUniversePlace(place),
+        ),
+    ];
+    final page = switch (_universeTab) {
+      1 => UniversePage(children: places),
+      2 => UniversePage(children: [
+        if (adult)
+          UniverseAction(key: const ValueKey('universe-diary-open'), icon: Icons.calendar_month_outlined,
+            title: s.journal, onTap: _journalReady ? _openJournal : null),
+        UniverseAction(icon: Icons.favorite_outline, title: s.adventureOpenWellbeing, onTap: _openWellbeingJournal),
+        if (adult) ...[
+          UniverseAction(icon: Icons.insights_outlined, title: s.statisticsNav, onTap: _journalReady ? _openStatistics : null),
+          UniverseAction(icon: Icons.account_balance_wallet_outlined, title: s.financeCenter, onTap: _journalReady ? _openFinanceCenter : null),
+          UniverseAction(key: const ValueKey('nav-insights'), icon: Icons.auto_graph, title: s.insights, onTap: _journalReady ? _openLifestyleInsights : null),
+          UniverseAction(icon: Icons.savings_outlined, title: s.uiMySavingsGoals, onTap: _journalReady ? _openSavingsGoals : null),
+          UniverseAction(icon: Icons.flag_outlined, title: s.goals, onTap: _journalReady ? _openDashboard : null),
+          UniverseAction(icon: Icons.track_changes, title: s.personalGoals, onTap: _journalReady ? _openPersonalGoals : null),
+          UniverseAction(icon: Icons.view_week_outlined, title: s.weeklyReport, onTap: _journalReady ? _openMentiWeekReport : null),
+          if (!_journalReady && !isLoading)
+            TextButton(onPressed: _journalSaving ? null : loadDrinks, child: Text(s.homeJournalRetry)),
+        ],
+      ]),
+      3 => UniverseVisit(place: UniversePlace.arcade, actions: [
+        UniverseAction(key: const ValueKey('universe-star-run'), icon: Icons.auto_awesome,
+          title: hu ? 'Csillagfutam' : 'Star Run',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MentiStarRun()))),
+        const MaiMenti(name: 'Menti', character: SizedBox.shrink(), view: MaiMentiView.arcade),
+        UniverseAction(icon: Icons.fitness_center, title: s.fitnessTitle,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MentiFitnessClub()))),
+      ]),
+      4 => UniversePage(children: [
+        UniverseAction(icon: Icons.checkroom_outlined, title: hu ? 'Ruhatár' : 'Wardrobe', onTap: _openCharacterSetup),
+        UniverseAction(icon: Icons.auto_awesome, title: s.mentiProgress, onTap: _openMentiProgress),
+        UniverseAction(key: const ValueKey('open-personal-hub'), icon: Icons.dashboard_outlined, title: s.hubTitle, onTap: _openPersonalHub),
+        UniverseAction(icon: Icons.person_outline, title: s.profile, onTap: _openAvatar),
+        UniverseAction(icon: Icons.settings_outlined, title: s.experienceSettings, onTap: _settings),
+        UniverseAction(icon: Icons.backup_outlined, title: s.backupTitle, onTap: _openDataBackup),
+      ]),
+      _ => UniverseVisit(
+        place: UniversePlace.home,
+        home: true,
+        name: MentiIdentityScope.of(context)?.profile.name ?? _characterName,
+        actions: [
+          if (adult) FilledButton.icon(
+            key: const ValueKey('home-primary-log'),
+            onPressed: _canWriteJournal ? _openDrinkPicker : null,
+            icon: const Icon(Icons.add),
+            label: Text(s.visualAdd),
+          ),
+          if (adult && _journalError != null)
+            Column(children: [
+              Text(s.homeJournalUnavailable, key: const ValueKey('journal-error')),
+              TextButton(onPressed: _journalSaving || isLoading ? null : loadDrinks, child: Text(s.homeJournalRetry)),
+            ]),
+          if (adult && _journalReady && _journalSnapshot == null)
+            Text(s.hubMissing, key: const ValueKey('home-journal-missing')),
+          UniverseAction(
+            icon: UniversePlace.forest.icon,
+            tint: UniversePlace.forest.palette(true).$3,
+            title: UniversePlace.forest.title(context),
+            subtitle: hu ? 'Mai kaland és a teljes útvonal' : 'Today’s adventure and the full trail',
+            onTap: () => _openUniversePlace(UniversePlace.forest),
+          ),
+          const MaiMenti(name: 'Menti', character: SizedBox.shrink(), view: MaiMentiView.journey),
+          if (_progressReady)
+            UniverseAction(
+              icon: Icons.workspace_premium_outlined,
+              title: s.evolutionLevel(_mentiLevel),
+              subtitle: '$_reflectionXp XP',
+              onTap: _openMentiProgress,
+            ),
+          if (widget.offerIntro && experience != null && experience.ready && !experience.introSeen)
+            UniverseAction(key: const ValueKey('open-intro-invite'), icon: Icons.waving_hand_outlined,
+              title: s.experienceIntroOpen, onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const MentiIntroPage()))),
+          if (_progressReady)
+            DailyMentiMiniCard(key: const ValueKey('daily-menti-mini-card'), refreshToken: _dailyRevision,
+              onOpenDaily: _saveDailyReflection, onOpenHub: _openPersonalHub),
+        ],
+      ),
+    };
+    return Scaffold(
+      appBar: AppBar(
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('MennyiMent', style: TextStyle(fontWeight: FontWeight.w800))),
+        actions: [
+          const LanguageMenu(),
+          PopupMenuButton<String>(
+            key: const ValueKey('home-menu'),
+            tooltip: s.avatarMore,
+            onSelected: (action) {
+              if (action == 'backup') _openDataBackup();
+              if (action == 'settings') _settings();
+              if (action == 'profile') _openAvatar();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'profile', child: Text(s.profile)),
+              PopupMenuItem(key: const ValueKey('open-data-backup'), value: 'backup', child: Text(s.backupTitle)),
+              PopupMenuItem(key: const ValueKey('open-menti-settings'), value: 'settings', child: Text(s.experienceSettings)),
+            ],
+          ),
+        ],
+      ),
+      body: KeyedSubtree(key: ValueKey(_universeTab), child: page),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _universeTab,
+        labelBehavior: MediaQuery.textScalerOf(context).scale(16) > 20
+            ? NavigationDestinationLabelBehavior.alwaysHide
+            : NavigationDestinationLabelBehavior.alwaysShow,
+        onDestinationSelected: _goTo,
+        destinations: [
+          NavigationDestination(key: const ValueKey('nav-home'), icon: const Icon(Icons.home_rounded), label: s.home),
+          NavigationDestination(key: const ValueKey('nav-world'), icon: const Icon(Icons.explore_outlined), label: hu ? 'Világ' : 'World'),
+          NavigationDestination(key: const ValueKey('nav-journal'), icon: const Icon(Icons.calendar_month_outlined), label: s.journal),
+          NavigationDestination(key: const ValueKey('nav-games'), icon: const Icon(Icons.sports_esports_outlined), label: hu ? 'Játék' : 'Play'),
+          NavigationDestination(key: const ValueKey('nav-menti'), icon: const Icon(Icons.person_outline), label: hu ? 'Én' : 'Me'),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      widget.historicalPreview ? _buildHistoricalPreview(context) : _buildUniverse(context);
+
+  Widget _buildHistoricalPreview(BuildContext context) {
     final strings = appStrings(context);
     final experience = MentiExperienceScope.of(context);
     final adult = MentiAccessScope.adultOf(context);

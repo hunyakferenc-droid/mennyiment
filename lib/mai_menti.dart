@@ -89,16 +89,20 @@ String _chapterName(int index, bool hu) => (hu
     ? ['Próbahét', 'A felfedezés hete', 'A lendület hete', 'Hazatérés']
     : ['Trial Week', 'Discovery Week', 'Momentum Week', 'Coming Home'])[index];
 
+enum MaiMentiView { full, journey, arcade }
+
 class MaiMenti extends StatefulWidget {
   const MaiMenti({
     super.key,
     required this.character,
     required this.name,
     this.clock = DateTime.now,
+    this.view = MaiMentiView.full,
   });
   final Widget character;
   final String name;
   final DateTime Function() clock;
+  final MaiMentiView view;
 
   @override
   State<MaiMenti> createState() => _MaiMentiState();
@@ -337,7 +341,11 @@ class _MaiMentiState extends State<MaiMenti> with WidgetsBindingObserver {
     );
     if (!mounted) return;
     await _load();
-    if (played == true && mounted && !_failed) _openWeek();
+    if (played == true &&
+        mounted &&
+        !_failed &&
+        widget.view == MaiMentiView.full)
+      _openWeek();
   }
 
   Future<void> _openMemory({Future<ClubSave> Function()? onComplete}) =>
@@ -619,6 +627,9 @@ class _MaiMentiState extends State<MaiMenti> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final s = appStrings(context);
     final hu = s.localeName == 'hu';
+    final full = widget.view == MaiMentiView.full;
+    final journey = widget.view != MaiMentiView.arcade;
+    final games = widget.view != MaiMentiView.journey;
     final mood = _moods[clubDay(_day)];
     final date = DateFormat.MMMd(s.localeName).format(_day);
     final yesterday = clubDay(DateTime(_day.year, _day.month, _day.day - 1));
@@ -633,68 +644,71 @@ class _MaiMentiState extends State<MaiMenti> with WidgetsBindingObserver {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: _moodPulse.toDouble()),
-                  duration:
-                      _moodPulse > 0 && MentiMotionScope.animateOf(context)
-                      ? const Duration(milliseconds: 450)
-                      : Duration.zero,
-                  child: widget.character,
-                  builder: (context, progress, child) => Transform.translate(
-                    offset: Offset(0, -3 * math.sin(progress * math.pi)),
-                    child: child,
+            if (full)
+              Row(
+                children: [
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: _moodPulse.toDouble()),
+                    duration:
+                        _moodPulse > 0 && MentiMotionScope.animateOf(context)
+                        ? const Duration(milliseconds: 450)
+                        : Duration.zero,
+                    child: widget.character,
+                    builder: (context, progress, child) => Transform.translate(
+                      offset: Offset(0, -3 * math.sin(progress * math.pi)),
+                      child: child,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        hu ? 'Mai Menti' : 'Today with Menti',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(widget.name),
-                      if (_trial) Text(s.clubTestDate(date)),
-                    ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hu ? 'Mai Menti' : 'Today with Menti',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        Text(widget.name),
+                        if (_trial) Text(s.clubTestDate(date)),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             if (_failed)
               TextButton(onPressed: _load, child: Text(s.homeRetryProgress))
             else ...[
-              Text(s.dailyMood),
-              Wrap(
-                spacing: 4,
-                children: [
-                  for (var rating = 1; rating <= 5; rating++)
-                    ChoiceChip(
-                      key: ValueKey('mai-mood-$rating'),
-                      label: Text('$rating'),
-                      selected: mood == rating,
-                      onSelected: _busy ? null : (_) => _answer(rating),
-                    ),
-                ],
-              ),
-              if (mood != null)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(switch (mood) {
-                    <= 2 =>
-                      hu
-                          ? 'Mára egy kis lépés is elég.'
-                          : 'A small step is enough today.',
-                    3 => hu ? 'Értem. Jó, hogy szántál erre egy percet.' : 'I hear you. Thanks for taking a minute to check in.',
-                    _ =>
-                      hu
-                          ? 'Örülök, hogy jól vagy. Köszönöm, hogy bejelentkeztél.'
-                          : 'I’m glad you’re feeling good. Thanks for checking in.',
-                  }),
+              if (full) ...[
+                Text(s.dailyMood),
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    for (var rating = 1; rating <= 5; rating++)
+                      ChoiceChip(
+                        key: ValueKey('mai-mood-$rating'),
+                        label: Text('$rating'),
+                        selected: mood == rating,
+                        onSelected: _busy ? null : (_) => _answer(rating),
+                      ),
+                  ],
                 ),
-              if (_week.ready) ...[
+                if (mood != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(switch (mood) {
+                      <= 2 =>
+                        hu
+                            ? 'Mára egy kis lépés is elég.'
+                            : 'A small step is enough today.',
+                      3 => hu ? 'Értem. Jó, hogy szántál erre egy percet.' : 'I hear you. Thanks for taking a minute to check in.',
+                      _ =>
+                        hu
+                            ? 'Örülök, hogy jól vagy. Köszönöm, hogy bejelentkeztél.'
+                            : 'I’m glad you’re feeling good. Thanks for checking in.',
+                    }),
+                  ),
+              ],
+              if (journey && _week.ready) ...[
                 const SizedBox(height: 12),
                 LinearProgressIndicator(value: _completed / 28),
                 const SizedBox(height: 6),
@@ -728,57 +742,64 @@ class _MaiMentiState extends State<MaiMenti> with WidgetsBindingObserver {
                   ),
                 ),
               ],
-              FilledButton.icon(
-                key: const ValueKey('mai-play'),
-                onPressed: _busy ? null : _play,
-                icon: const Icon(Icons.play_arrow),
-                label: Text(s.rhythmPlay),
-              ),
-              OutlinedButton.icon(
-                key: const ValueKey('mai-memory'),
-                onPressed: _busy ? null : _openMemory,
-                icon: const Icon(Icons.extension_outlined),
-                label: Text(hu ? 'Menti Emlékminta' : 'Menti Memory Pattern'),
-              ),
-              if (yesterdayMood != null || yesterdayScore != null)
-                Text(
-                  hu
-                      ? 'Tegnap · Közérzet: ${yesterdayMood ?? '–'} / 5 · Ritmus: ${yesterdayScore ?? '–'} / 3'
-                      : 'Yesterday · Mood: ${yesterdayMood ?? '–'} / 5 · Rhythm: ${yesterdayScore ?? '–'} / 3',
-                  key: const ValueKey('mai-yesterday'),
+              if (games)
+                FilledButton.icon(
+                  key: const ValueKey('mai-play'),
+                  onPressed: _busy ? null : _play,
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(s.rhythmPlay),
                 ),
-              if (yesterdayMood == null &&
-                  yesterdayScore == null &&
-                  earlier != null)
-                Text(
-                  hu
-                      ? 'Utolsó közérzetjelzés: ${earlier.value} / 5'
-                      : 'Last mood check-in: ${earlier.value} / 5',
+              if (games)
+                OutlinedButton.icon(
+                  key: const ValueKey('mai-memory'),
+                  onPressed: _busy ? null : _openMemory,
+                  icon: const Icon(Icons.extension_outlined),
+                  label: Text(hu ? 'Menti Emlékminta' : 'Menti Memory Pattern'),
                 ),
-              TextButton(
-                key: const ValueKey('mai-week'),
-                onPressed: _busy ? null : _openWeek,
-                child: Text(hu ? 'Heti áttekintés' : 'Weekly overview'),
-              ),
-              if (_trial)
-                OutlinedButton(
-                  key: const ValueKey('mai-next-day'),
+              if (full) ...[
+                if (yesterdayMood != null || yesterdayScore != null)
+                  Text(
+                    hu
+                        ? 'Tegnap · Közérzet: ${yesterdayMood ?? '–'} / 5 · Ritmus: ${yesterdayScore ?? '–'} / 3'
+                        : 'Yesterday · Mood: ${yesterdayMood ?? '–'} / 5 · Rhythm: ${yesterdayScore ?? '–'} / 3',
+                    key: const ValueKey('mai-yesterday'),
+                  ),
+                if (yesterdayMood == null &&
+                    yesterdayScore == null &&
+                    earlier != null)
+                  Text(
+                    hu
+                        ? 'Utolsó közérzetjelzés: ${earlier.value} / 5'
+                        : 'Last mood check-in: ${earlier.value} / 5',
+                  ),
+                TextButton(
+                  key: const ValueKey('mai-week'),
+                  onPressed: _busy ? null : _openWeek,
+                  child: Text(hu ? 'Heti áttekintés' : 'Weekly overview'),
+                ),
+                if (_trial)
+                  OutlinedButton(
+                    key: const ValueKey('mai-next-day'),
+                    onPressed: _busy
+                        ? null
+                        : () => _setTrialDay(nextClubTrialDay(_day)),
+                    child: Text(s.clubNextDay),
+                  ),
+                TextButton(
+                  key: const ValueKey('mai-test-clock'),
                   onPressed: _busy
                       ? null
-                      : () => _setTrialDay(nextClubTrialDay(_day)),
-                  child: Text(s.clubNextDay),
+                      : () =>
+                            _setTrialDay(_trial ? null : DateTime(2030, 1, 1)),
+                  child: Text(
+                    _trial
+                        ? (hu
+                              ? 'Vissza a valós naphoz'
+                              : 'Back to the real date')
+                        : s.clubTestMode,
+                  ),
                 ),
-              TextButton(
-                key: const ValueKey('mai-test-clock'),
-                onPressed: _busy
-                    ? null
-                    : () => _setTrialDay(_trial ? null : DateTime(2030, 1, 1)),
-                child: Text(
-                  _trial
-                      ? (hu ? 'Vissza a valós naphoz' : 'Back to the real date')
-                      : s.clubTestMode,
-                ),
-              ),
+              ],
             ],
           ],
         ),
