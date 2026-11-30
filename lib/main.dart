@@ -621,6 +621,16 @@ void updateMentiMessage(MentiMood mood) {
   String favoriteId(CatalogDrink drink) =>
       '${drink.name}|${drink.ml}|${drink.percent}';
 
+  Iterable<StatisticsDrink> get _statisticsDrinks => drinks.map((drink) =>
+    StatisticsDrink(
+      name: drink.name,
+      ml: drink.ml,
+      percent: drink.percent,
+      time: drink.time,
+      priceFt: drink.priceFt,
+    ),
+  );
+
   Future<void> _openStatistics() async {
     await _checkExternalJournal();
     if (!mounted) return;
@@ -631,13 +641,7 @@ void updateMentiMessage(MentiMood mood) {
       context,
       MaterialPageRoute(
         builder: (_) => _liveJournal(()=>StatisticsPage(
-          drinks: drinks.map((d) => StatisticsDrink(
-            name: d.name,
-            ml: d.ml,
-            percent: d.percent,
-            time: d.time,
-            priceFt: d.priceFt,
-          )).toList(),
+          drinks: _statisticsDrinks.toList(),
         )),
       ),
     );
@@ -674,16 +678,27 @@ void updateMentiMessage(MentiMood mood) {
     }
   }
 
+  bool _journalRouteOpen = false;
+
   Future<void> _openJournal() async {
-    await _checkExternalJournal();
-    if (!mounted) return;
-    if (!MentiAccessScope.adultOf(context)) return;
-    if (isLoading || !_journalReady) return;
-    final add = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => _liveJournal(()=>DrinkJournalPage(drinks: drinks,
-        hasSavedJournal: _journalSnapshot != null, canEdit:_canWriteJournal, onEdit:_editEntry)),
-    ));
-    if (mounted && add == true) await _openDrinkPicker();
+    if (_journalRouteOpen) return;
+    _journalRouteOpen = true;
+    try {
+      await _checkExternalJournal();
+      if (!mounted || !MentiAccessScope.adultOf(context)) return;
+      if (isLoading || !_journalReady) return;
+      final add = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => _liveJournal(() => DrinkJournalPage(
+          drinks: drinks,
+          hasSavedJournal: _journalSnapshot != null,
+          canEdit: _canWriteJournal,
+          onEdit: _editEntry,
+        )),
+      ));
+      if (mounted && add == true) await _openDrinkPicker();
+    } finally {
+      _journalRouteOpen = false;
+    }
   }
 
   Future<void> _openDashboard() async {
@@ -1028,6 +1043,40 @@ void updateMentiMessage(MentiMood mood) {
     builder: (_) => MentiSettingsPage(onOpenBackup: _openDataBackup),
   ));
 
+  Widget _universeDiarySummary(BuildContext context) {
+    final s = appStrings(context);
+    final now = DateTime.now();
+    final start = StatisticsRange.day(now);
+    final day = StatisticsSummary(
+      _statisticsDrinks,
+      StatisticsRange(start, StatisticsRange.addDays(start, 1)),
+      now,
+    );
+    final week = StatisticsSummary(
+      _statisticsDrinks,
+      StatisticsRange.forPeriod(StatisticsPeriod.week, now),
+      now,
+    );
+    final hu = s.localeName == 'hu';
+    return MentiPanel(child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s.visualTodayEntries(day.items.length),
+          style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text('${s.homeTodaySpending} · ${localeCurrency(day.knownCostFt, s.localeName)}'),
+        const SizedBox(height: 10),
+        Text(hu ? 'Ezen a héten rögzítve' : 'Recorded this week',
+          style: Theme.of(context).textTheme.titleMedium),
+        Text(localeCurrency(week.knownCostFt, s.localeName)),
+        if (week.missingPriceCount > 0)
+          Text(hu
+              ? '${week.missingPriceCount} heti tételhez nincs ár.'
+              : '${week.missingPriceCount} entries this week have no price.'),
+      ],
+    ));
+  }
+
   Widget _buildUniverse(BuildContext context) {
     final s = appStrings(context);
     final hu = s.localeName == 'hu';
@@ -1060,6 +1109,8 @@ void updateMentiMessage(MentiMood mood) {
     final page = switch (_universeTab) {
       1 => UniversePage(children: places),
       2 => UniversePage(children: [
+        if (adult && _journalReady && _journalSnapshot != null)
+          _universeDiarySummary(context),
         if (adult)
           UniverseAction(key: const ValueKey('universe-diary-open'), icon: Icons.calendar_month_outlined,
             title: s.journal, onTap: _journalReady ? _openJournal : null),

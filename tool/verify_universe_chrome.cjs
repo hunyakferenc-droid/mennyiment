@@ -13,8 +13,12 @@ const encode = value => JSON.stringify(JSON.stringify(value));
 // Flutter's accessibility client has the same visible touch targets as the canvas.
 async function tap(page, locator) {
   await semantics(page);
-  await reach(page, locator);
-  const box = await locator.boundingBox();
+  let box = (await locator.count()) ? await locator.boundingBox({timeout: 1200}) : null;
+  const viewport = page.viewportSize();
+  if (!box || box.y + box.height / 2 < 0 || box.y + box.height / 2 >= viewport.height) {
+    await reach(page, locator);
+    box = await locator.boundingBox();
+  }
   assert(box);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(380);
@@ -36,7 +40,7 @@ async function metrics(page) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_BIN,
     headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-background-timer-throttling'],
   });
   const evidence = { browser: browser.version(), platform: process.platform, base: baseline, runs: [] };
   try {
@@ -51,9 +55,19 @@ async function metrics(page) {
       });
       const fixture = {
         ...seed(lang, family),
-        [pref('complete_look_v1')]: encode({version: 1, active: true, look: family + '-base-v1'}),
+        [pref('complete_look_v1')]: encode({version: 1, active: true, look: family === 'boy' ? 'boy-festival-v1' : family + '-base-v1'}),
         [pref('reduce_motion_v1')]: 'false',
       };
+      const identityKey = pref('identity_v22');
+      const identity = JSON.parse(JSON.parse(fixture[identityKey]));
+      identity.profile.name = 'Menti';
+      fixture[identityKey] = encode(identity);
+      const externalRequests = [];
+      await context.route('**/*', route => {
+        if (new URL(route.request().url()).origin === new URL(url).origin) return route.continue();
+        externalRequests.push(route.request().url());
+        return route.abort();
+      });
       await context.addInitScript(values => {
         if (localStorage.getItem('universe_test_seed')) return;
         for (const [name, value] of Object.entries(values)) localStorage.setItem(name, value);
@@ -74,6 +88,13 @@ async function metrics(page) {
       });
       const start = Date.now();
       await page.goto(url, {waitUntil: 'networkidle'});
+      // Semantics activation can select the system reduced-motion path.
+      await page.waitForFunction(() => window.mentiClips.length > 0 ||
+        [...document.querySelectorAll('video')].some(video => video.currentTime > .12),
+      null, { timeout: 20000 });
+      const initialMotion = await page.evaluate(() => [...document.querySelectorAll('video')]
+        .filter(video => video.currentTime > .12)
+        .map(video => ({src: video.currentSrc, time: video.currentTime})));
       await semantics(page);
       const pet = role(page, 'button', hu ? /Menti megszólítása/ : /Talk to Menti/);
       await pet.waitFor({state: 'visible'});
@@ -84,8 +105,7 @@ async function metrics(page) {
       const current = await metrics(page);
       await tap(page, pet);
       await page.waitForTimeout(1800);
-      await page.waitForFunction(() => window.mentiClips.length > 0, null, { timeout: 15000 });
-      const clips = await page.evaluate(() => window.mentiClips);
+      const clips = [...initialMotion, ...await page.evaluate(() => window.mentiClips)];
       await tap(page, role(page, 'tab', hu ? 'Világ' : 'World'));
       const forest = role(page, 'button', hu ? /Kalanderdő/ : /Adventure Woods/);
       await tap(page, forest);
@@ -97,6 +117,7 @@ async function metrics(page) {
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       await tap(page, role(page, 'tab', hu ? 'Játék' : 'Play'));
       await tap(page, role(page, 'button', hu ? /Csillagfutam/ : /Star Run/));
+      const build = await (await page.request.get(url + '/build-info.txt')).text();
       await context.setOffline(true);
       await tap(page, role(page, 'button', hu ? 'Indulás' : 'Start'));
       for (let move = 0; move < 8; move++) {
@@ -112,7 +133,8 @@ async function metrics(page) {
       await context.close();
       if (recording) fs.renameSync(recording, path.join(output, 'MennyiMent-4.0-bemutato.webm'));
       evidence.runs.push({ lang, family, width, homeReadyMs, memory: current, offlineRun: true, journalPreserved: true,
-        clips: [...new Set(clips.map(clip => clip.src.split('/').at(-1)))] });
+        build,
+        externalRequests, clips: [...new Set(clips.map(clip => clip.src.split('/').at(-1)))] });
       if (baseline) {
         const before = await browser.newContext({ viewport: {width, height: 860} });
         await before.addInitScript(values => {

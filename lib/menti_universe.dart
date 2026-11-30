@@ -101,7 +101,7 @@ class UniverseVisit extends StatefulWidget {
 class _UniverseVisitState extends State<UniverseVisit> {
   final MentiCompanion _companion = const LocalMentiCompanion();
   CompanionPrompt _prompt = CompanionPrompt.greet;
-  int _turn = 0;
+  int _turn = 0, _lastLocalPresentation = 0;
   bool _lamp = false;
   bool _decorated = false;
 
@@ -127,6 +127,7 @@ class _UniverseVisitState extends State<UniverseVisit> {
     setState(() {
       _prompt = prompt;
       _turn++;
+      _lastLocalPresentation = session?.home?.presentations ?? 0;
     });
     if (widget.home && prompt == CompanionPrompt.touch) {
       session?.home?.requestWink();
@@ -193,15 +194,17 @@ class _UniverseVisitState extends State<UniverseVisit> {
       ),
     };
     final session = widget.home ? MentiAnimationScope.of(context)?.home : null;
+    void touch() => _speak(CompanionPrompt.touch, MentiLifeReaction.wink);
     Widget scene(String dialogue) => UniverseScene(
       place: place,
       decorated: _decorated,
       night: (hour < 7 || hour >= 18) != _lamp,
       reaction: _turn,
       caption: dialogue,
-      onCharacter: () => _speak(CompanionPrompt.touch, MentiLifeReaction.wink),
+      onCharacter: touch,
       character: MentiCurrentAvatar(
         key: ValueKey(widget.home ? 'home-menti' : 'universe-visitor'),
+        onTap: touch,
         legacyChild: const SizedBox.shrink(),
         size: (MediaQuery.sizeOf(context).width * .49).clamp(132.0, 220.0),
         reaction: _turn == 0 ? null : 'personality',
@@ -214,7 +217,10 @@ class _UniverseVisitState extends State<UniverseVisit> {
         else
           ListenableBuilder(
             listenable: session,
-            builder: (context, _) => scene(switch (session.event) {
+            builder: (context, _) => scene(switch (session.presentations >
+                    _lastLocalPresentation
+                ? session.event
+                : null) {
               MentiLifeEvent.journalSaved => appStrings(context).homeSavedReply,
               MentiLifeEvent.xpEarned => appStrings(context).homeXpReply,
               MentiLifeEvent.xpMilestone => appStrings(context).homeLevelReply,

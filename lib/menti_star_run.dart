@@ -187,7 +187,7 @@ class _MentiStarRunState extends State<MentiStarRun>
     final right = hu ? 'Jobbra' : 'Right';
     final left = hu ? 'Balra' : 'Left';
     final status = hu
-        ? '$_score pont · $_best rekord · ${seconds} mp'
+        ? '$_score pont · $_best rekord · $seconds mp'
         : '$_score points · $_best best · $seconds s';
     return CallbackShortcuts(
       bindings: {

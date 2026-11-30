@@ -23,6 +23,13 @@ A [médiajegyzék](media.tsv) Git-objektumazonosítóval rögzíti a karakter- �
 
 A kapcsolódó jelenetek a mostani klip vagy saját állókép fölött futnak. A külön reakciókat a közös animációs vezérlő és a mozgásbeállítás vezérli. Nincs másik összeállításhoz rendelt automatikus helyettesítő videó. A REVIEW webes és Android összeállítás helyi forrásból kapja a klipeket. A CanvasKit és a két betűcsalád helyben csomagolható. A Roboto és a Noto Color Emoji licencfájljai a csomagban találhatók.
 
+| Pontos megjelenés | REVIEW-klip | Felhasználás |
+| --- | --- | --- |
+| `boy-festival-v1` | Üdvözlés, kacsintás, gratuláció | Otthon, érintés, szintlépés |
+| `girl-base-v1` | Üdvözlés, kacsintás, gondolkodás | Otthon, érintés, erdei jelzőtábla |
+| `neutral-base-v1` | Üdvözlés, kacsintás | Otthon és érintés |
+| Többi pontos választás | Saját teljes PNG vagy meglévő rétegelt karakter | Minden jelenet, helyi mozgás és szöveges reakció |
+
 ## Médiaigény és promptok
 
 A meglévő mutató minden sort a saját ruházatához és referenciájához köt. Az 5×3 állapotcsoportot elsőként fiú, lány, semleges alapváltozatra érdemes egyeztetni, majd választott teljes megjelenésekre lehet alkalmazni. A meglévő klipekhez ugyanaz a jóváhagyási folyamat tartozik. A lenti szöveg generálási brief.
