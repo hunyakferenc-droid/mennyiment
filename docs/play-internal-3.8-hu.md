@@ -4,20 +4,27 @@ Alap a [3.8.0+53 REVIEW, #59](https://github.com/hunyakferenc-droid/mennyiment/p
 
 ## Első feltöltés előtt
 
-- A Play Console-ban ellenőrizd, töltöttek-e már fel csomagot az alkalmazáshoz. Ha igen, a rögzített csomagazonosítót kell használni. Ha új az alkalmazás, a feltöltés előtt válasszuk ki a végleges azonosítót. A 3.8-as forrás jelenleg `com.example.mennyiment`, új apphoz javasolt a `hu.mennyiment.app`, a név elérhetőségének ellenőrzése után.
+- Az első Play-kiadás megerősített csomagazonosítója `hu.mennyiment.app`. A lent megadott környezeti változó kapcsolja be ezt az azonosítót a kiadási buildhez.
 - Ellenőrizd a Play Console Alkalmazásintegritás oldalát. Ha már regisztráltak feltöltőkulcsot, a hozzá tartozó helyi kulccsal kell aláírni. Első kiadásnál tulajdonosi gépen hozd létre és mentsd biztonságos helyre a feltöltőkulcsot. A Play App Signing alkalmazás-aláíró kulcsa külön szerepet tölt be. A kulcs és jelszavai maradjanak a tulajdonosnál.
 - A buildszám alapértéke 53. Ha ezt vagy magasabb kódot már feltöltöttek, a következő, szabad és magasabb kódot használd a `--build-number` kapcsolóval.
 
 ## Release AAB fordítása és ellenőrzése
 
-A dedikált kiadási ágon, a végleges csomagazonosító beállítása után, a Flutter 3.47.7 környezetben futtasd:
+A `feature/play-internal-38` ágon, a Flutter 3.47.7 környezetben futtasd:
 
 ```powershell
-flutter pub get
-flutter build appbundle --release
+$env:MENNYIMENT_PLAY_BUILD = '1'
+try {
+    flutter pub get
+    if ($LASTEXITCODE -ne 0) { throw 'A függőségek letöltése sikertelen.' }
+    flutter build appbundle --release
+    if ($LASTEXITCODE -ne 0) { throw 'Az AAB fordítása sikertelen.' }
+} finally {
+    Remove-Item Env:MENNYIMENT_PLAY_BUILD
+}
 ```
 
-A Gradle az `android/key.properties` fájlból vagy a `MENNYIMENT_RELEASE_PROPERTIES` változóval megadott külső fájlból olvassa a `storeFile`, `storePassword`, `keyAlias` és `keyPassword` mezőket. Külső fájl esetén javasolt abszolút útvonalat használni a kulcstárhoz. Hibás vagy debug aláírásnál a build megáll. A kimenet `build/app/outputs/bundle/release/app.aab`.
+A Gradle az `android/key.properties` fájlból vagy a `MENNYIMENT_RELEASE_PROPERTIES` változóval megadott külső fájlból olvassa a `storeFile`, `storePassword`, `keyAlias` és `keyPassword` mezőket. Külső fájl esetén javasolt abszolút útvonalat használni a kulcstárhoz. Hibás vagy debug aláírásnál a build megáll. Az elkészült `.aab` fájl a `build/app/outputs/bundle/release/` mappában található.
 
 - Futtasd a `jarsigner -verify` ellenőrzést és a `keytool -printcert -jarfile` paranccsal hasonlítsd össze az SHA-256 tanúsítvány-ujjlenyomatot a jóváhagyott feltöltőkulcséval.
 - A `bundletool validate`, illetve a `bundletool dump manifest` adatai alapján ellenőrizd a csomagot, a verziót és a cél-API-t. Az új appokhoz a jelenlegi Google Play követelmény Android 16, API 36 vagy újabb.
