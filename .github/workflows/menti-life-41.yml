@@ -162,6 +162,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Configure REVIEW dependency resolution
+        run: |
+          review_gradle_dir="$RUNNER_TEMP/menti-review-gradle"
+          mkdir -p "$review_gradle_dir/init.d"
+          cp tool/review_maven_central.init.gradle "$review_gradle_dir/init.d/review-central.gradle"
+          printf 'GRADLE_USER_HOME=%s\n' "$review_gradle_dir" >> "$GITHUB_ENV"
       - name: Build isolated Android REVIEW
         run: python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-apk
       - name: Verify APK identity, signature and 16 KB layout

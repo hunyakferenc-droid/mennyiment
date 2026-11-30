@@ -1,0 +1,17 @@
+// The REVIEW runners can resolve the same Maven Central artifacts from the
+// Google-hosted Central mirror when the usual hostname is rate limited.
+def addKotlinCentral = { repositories ->
+    repositories.maven {
+        name = "ReviewMavenCentralMirror"
+        url = uri("https://maven-central.storage-download.googleapis.com/maven2")
+        content {
+            includeGroupByRegex("org\\.jetbrains(\\..*)?")
+        }
+    }
+}
+
+gradle.beforeSettings { settings ->
+    addKotlinCentral(settings.pluginManagement.repositories)
+    settings.pluginManagement.repositories.gradlePluginPortal()
+    addKotlinCentral(settings.dependencyResolutionManagement.repositories)
+}
