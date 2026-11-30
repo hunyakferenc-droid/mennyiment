@@ -114,7 +114,7 @@ jobs:
           $env:PLAYWRIGHT_MODULE_PATH = "$env:RUNNER_TEMP/menti-playwright/node_modules/playwright"
           node "$env:PLAYWRIGHT_MODULE_PATH/cli.js" install ffmpeg
           if ($LASTEXITCODE -ne 0) { throw 'Recorder install failed' }
-          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue) -or !(Get-Command ffprobe -ErrorAction SilentlyContinue)) {
             choco install ffmpeg --yes --no-progress
             if ($LASTEXITCODE -ne 0) { throw 'FFmpeg install failed' }
           }

@@ -268,6 +268,11 @@ async function demonstrate(page) {
     const audioOffset = (Date.now() - started) / 1000;
     await page.evaluate(() => window.completeAudio.start());
     const timing = await demonstrate(page);
+    const remaining = 124000 - (Date.now() - started);
+    if (remaining > 0) {
+      await tap(page, 'Új menet');
+      await page.waitForTimeout(remaining);
+    }
     const observed = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
     assert.equal(observed[pref('drinks_v1')], fixture[pref('drinks_v1')]);
     assert.match(observed[pref('life_complete_room_v1')], /starLamp/);

@@ -41,8 +41,9 @@ Future<Uint8List?> pickLocalStill({
     },
   );
   try {
-    if (codec.frameCount != 1)
+    if (codec.frameCount != 1) {
       throw const FormatException('A still image is required');
+    }
     final frame = await codec.getNextFrame();
     try {
       final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);

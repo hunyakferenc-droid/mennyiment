@@ -50,9 +50,10 @@ async function mediaImport(page) {
   await tap(page, role(page, 'button', 'Helyi kép kiválasztása'));
   const chooser = await pending;
   await chooser.setFiles(path.resolve('assets/life/home.webp'));
-  await page.waitForFunction(() => /Helyi próbakép/.test(document.body.textContent) ||
-    [...document.querySelectorAll('flt-semantics')].some(item =>
-      (item.getAttribute('aria-label') || '').includes('Helyi próbakép')));
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (/Helyi próbakép/.test(await page.locator('body').ariaSnapshot())) break;
+    await page.waitForTimeout(500);
+  }
   assert.match(await page.locator('body').ariaSnapshot(), /Helyi próbakép/);
   await tap(page, role(page, 'button', 'Beépített kép visszaállítása'));
   assert.match(await page.locator('body').ariaSnapshot(), /Beépített kép/);
