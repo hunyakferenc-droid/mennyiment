@@ -992,7 +992,9 @@ void updateMentiMessage(MentiMood mood) {
   int _universeTab = 0;
 
   void _goTo(int index) {
+    if (_universeTab == index) return;
     setState(() => _universeTab = index);
+    if (index == 0) _loadReflections();
   }
 
   void _openUniversePlace(UniversePlace place) {

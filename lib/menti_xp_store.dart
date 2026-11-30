@@ -205,6 +205,21 @@ class MentiXpStore {
     });
   }
 
+  /// One reward per local day for a successful, completed arcade run.
+  static Future<MentiXpState> completeStarRun(DateTime day) =>
+      _serial(() async {
+        final current = await _load();
+        final event = '${dayKey(day.toLocal())}:star-run';
+        if (current.completed.contains(event)) return current;
+        final updated = MentiXpState(
+          xp: current.xp + 5,
+          days: current.days,
+          completed: {...current.completed, event},
+        );
+        await _save(updated, milestoneFrom: current.xp);
+        return updated;
+      });
+
   static Future<MentiXpState> completeWeekly(String id) => _serial(() async {
     final points = weeklyPoints[id];
     if (points == null) {

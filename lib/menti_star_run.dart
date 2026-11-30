@@ -1,3 +1,4 @@
+import 'menti_xp_store.dart';
 import 'menti_universe_sound.dart';
 
 import 'dart:math';
@@ -36,6 +37,7 @@ class _MentiStarRunState extends State<MentiStarRun>
   final _random = Random();
   late final Ticker _ticker;
   Duration? _previous;
+  late DateTime _day;
   double _elapsed = 0, _spawn = 0;
   int _lane = 1, _score = 0, _best = 0, _wave = 0;
   bool _running = false, _paused = false, _ended = false, _saving = false;
@@ -76,6 +78,7 @@ class _MentiStarRunState extends State<MentiStarRun>
 
   void _start() {
     setState(() {
+      _day = DateTime.now();
       _objects.clear();
       _previous = null;
       _elapsed = 0;
@@ -154,7 +157,7 @@ class _MentiStarRunState extends State<MentiStarRun>
   }
 
   Future<void> _saveBest() async {
-    if (_saving || (_score <= _best && !_saveFailed)) return;
+    if (_saving || _score == 0) return;
     setState(() {
       _saving = true;
       _saveFailed = false;
@@ -163,9 +166,12 @@ class _MentiStarRunState extends State<MentiStarRun>
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
       final best = max(prefs.getInt(starRunRecordKey) ?? 0, _score);
-      if (!await prefs.setInt(starRunRecordKey, best))
+      if (best > (prefs.getInt(starRunRecordKey) ?? 0) &&
+          !await prefs.setInt(starRunRecordKey, best)) {
         throw StateError('Record write failed');
+      }
       if (mounted) setState(() => _best = best);
+      await MentiXpStore.completeStarRun(_day);
     } catch (_) {
       if (mounted) setState(() => _saveFailed = true);
     } finally {
@@ -182,7 +188,7 @@ class _MentiStarRunState extends State<MentiStarRun>
     final left = hu ? 'Balra' : 'Left';
     final status = hu
         ? '$_score pont · $_best rekord · ${seconds} mp'
-        : '$_score points · $_best best · ${seconds}s';
+        : '$_score points · $_best best · $seconds s';
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>

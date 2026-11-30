@@ -1,11 +1,13 @@
 import 'menti_universe_sound.dart';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_language.dart';
 import 'menti_animation_player.dart';
 import 'menti_companion.dart';
 import 'menti_life_events.dart';
+import 'menti_star_run.dart';
 import 'menti_identity/menti_avatar_renderer.dart';
 import 'menti_reaction_engine.dart';
 import 'menti_universe_scene.dart';
@@ -101,6 +103,23 @@ class _UniverseVisitState extends State<UniverseVisit> {
   CompanionPrompt _prompt = CompanionPrompt.greet;
   int _turn = 0;
   bool _lamp = false;
+  bool _decorated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.home) _loadDecoration();
+  }
+
+  Future<void> _loadDecoration() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final record = prefs.getInt(starRunRecordKey) ?? 0;
+      if (mounted && record >= 3) setState(() => _decorated = true);
+    } catch (_) {
+      // A damaged record must not prevent the home scene from opening.
+    }
+  }
 
   void _speak(CompanionPrompt prompt, MentiLifeReaction reaction) {
     final session = MentiAnimationScope.of(context);
@@ -176,6 +195,7 @@ class _UniverseVisitState extends State<UniverseVisit> {
     final session = widget.home ? MentiAnimationScope.of(context)?.home : null;
     Widget scene(String dialogue) => UniverseScene(
       place: place,
+      decorated: _decorated,
       night: (hour < 7 || hour >= 18) != _lamp,
       reaction: _turn,
       caption: dialogue,

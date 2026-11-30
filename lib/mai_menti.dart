@@ -347,8 +347,9 @@ class _MaiMentiState extends State<MaiMenti> with WidgetsBindingObserver {
     if (played == true &&
         mounted &&
         !_failed &&
-        widget.view == MaiMentiView.full)
+        widget.view == MaiMentiView.full) {
       _openWeek();
+    }
   }
 
   Future<void> _openMemory({Future<ClubSave> Function()? onComplete}) =>

@@ -1,12 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mennyiment/data_backup.dart';
+import 'package:mennyiment/data_restore.dart';
 import 'package:mennyiment/main.dart';
+import 'package:mennyiment/menti_universe_sound.dart';
+import 'package:mennyiment/menti_xp_store.dart';
 import 'package:mennyiment/menti_star_run.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/adult_access_fixture.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Completed arcade runs award XP once per local day', () async {
+    SharedPreferences.setMockInitialValues({
+      MentiXpStore.currentKey: '{"xp":45,"days":[],"completed":[]}',
+    });
+    final day = DateTime(2026, 11, 30);
+    await Future.wait([
+      MentiXpStore.completeStarRun(day),
+      MentiXpStore.completeStarRun(day),
+    ]);
+    final result = await MentiXpStore.load();
+    expect(result.xp, 50);
+    expect(result.level, 2);
+    expect(result.completed, {'2026-11-30:star-run'});
+  });
+
+  test('Backup includes arcade and sound settings with strict types', () async {
+    SharedPreferences.setMockInitialValues({
+      starRunRecordKey: 3,
+      universeMuteKey: false,
+      universeVolumeKey: .4,
+    });
+    final exported = await BackupExporter().capture();
+    expect(BackupDocument.decode(exported.json).entryCount, 3);
+    validateRestoreValue(starRunRecordKey, 3);
+    validateRestoreValue(universeMuteKey, false);
+    validateRestoreValue(universeVolumeKey, .4);
+    expect(
+      () => validateRestoreValue(starRunRecordKey, -1),
+      throwsFormatException,
+    );
+    expect(
+      () => validateRestoreValue(universeVolumeKey, 1.2),
+      throwsFormatException,
+    );
+  });
+
   for (final language in ['hu', 'en']) {
     testWidgets('Universe at 320px / 200% ($language)', (tester) async {
       tester.view.physicalSize = const Size(320, 800);
@@ -55,7 +97,12 @@ void main() {
         await tap('universe-object');
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
-        expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+        expect(
+          tester
+              .widget<NavigationBar>(find.byType(NavigationBar))
+              .selectedIndex,
+          1,
+        );
       }
       await tap('nav-journal');
       await tap('universe-diary-open');

@@ -6,7 +6,7 @@ const { chromium, seed, semantics, reach } = require('./verify_stabilization_226
 const url = process.env.MENTI_WEB_URL || 'http://127.0.0.1:7357';
 const baseline = process.env.MENTI_BASELINE_URL;
 const output = process.env.MENTI_EVIDENCE_DIR;
-const role = (page, kind, name) => page.getByRole(kind, { name, exact: true }).first();
+const role = (page, kind, name) => page.getByRole(kind, { name, exact: typeof name === 'string' }).first();
 const pref = name => 'flutter.mennyiment_' + name;
 const encode = value => JSON.stringify(JSON.stringify(value));
 
@@ -51,7 +51,7 @@ async function metrics(page) {
       });
       const fixture = {
         ...seed(lang, family),
-        [pref('complete_look_v1')]: encode({version: 1, active: true, lookId: family + '-base-v1'}),
+        [pref('complete_look_v1')]: encode({version: 1, active: true, look: family + '-base-v1'}),
         [pref('reduce_motion_v1')]: 'false',
       };
       await context.addInitScript(values => {
@@ -75,7 +75,7 @@ async function metrics(page) {
       const start = Date.now();
       await page.goto(url, {waitUntil: 'networkidle'});
       await semantics(page);
-      const pet = role(page, 'button', hu ? 'Menti megszólítása' : 'Talk to Menti');
+      const pet = role(page, 'button', hu ? /Menti megszólítása/ : /Talk to Menti/);
       await pet.waitFor({state: 'visible'});
       const homeReadyMs = Date.now() - start;
       // Let the welcome clip return to the unchanged portrait.
@@ -84,18 +84,19 @@ async function metrics(page) {
       const current = await metrics(page);
       await tap(page, pet);
       await page.waitForTimeout(1800);
+      await page.waitForFunction(() => window.mentiClips.length > 0, null, { timeout: 15000 });
       const clips = await page.evaluate(() => window.mentiClips);
       await tap(page, role(page, 'tab', hu ? 'Világ' : 'World'));
-      const forest = page.getByText(hu ? 'Kalanderdő' : 'Adventure Woods', {exact: true}).first();
+      const forest = role(page, 'button', hu ? /Kalanderdő/ : /Adventure Woods/);
       await tap(page, forest);
       await page.screenshot({path: path.join(output, key + '-kaland.png')});
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
-      const observatory = page.getByText(hu ? 'Csillagpark' : 'Starlight Park', {exact: true}).first();
+      const observatory = role(page, 'button', hu ? /Csillagpark/ : /Starlight Park/);
       await tap(page, observatory);
       await page.screenshot({path: path.join(output, key + '-csillagpark.png')});
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       await tap(page, role(page, 'tab', hu ? 'Játék' : 'Play'));
-      await tap(page, page.getByText(hu ? 'Csillagfutam' : 'Star Run', {exact: true}).first());
+      await tap(page, role(page, 'button', hu ? /Csillagfutam/ : /Star Run/));
       await context.setOffline(true);
       await tap(page, role(page, 'button', hu ? 'Indulás' : 'Start'));
       for (let move = 0; move < 8; move++) {

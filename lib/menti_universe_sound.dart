@@ -49,11 +49,12 @@ class _UniverseSoundState extends State<UniverseSoundScope>
         _revision++;
       });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _failed = true;
           _revision++;
         });
+      }
     }
   }
 
@@ -88,11 +89,12 @@ class _UniverseSoundState extends State<UniverseSoundScope>
         _volume = oldVolume;
       }
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _writing = false;
           _revision++;
         });
+      }
     }
   }
 

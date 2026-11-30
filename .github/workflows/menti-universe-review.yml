@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 32
           persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
@@ -121,6 +121,10 @@ jobs:
           java-version: '17'
       - name: Build isolated Android REVIEW
         run: python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-apk
+      - name: Verify APK identity, signature and 16 KB layout
+        run: |
+          sdkmanager 'build-tools;36.0.0'
+          python3 tool/check_apk_layout.py build/universe-apk/app-debug.apk             --build-tools "$ANDROID_HOME/build-tools/36.0.0"             --source "$GITHUB_SHA" --version 4.0.0 --build 54             --application-id com.example.mennyiment.review             --output build/universe-apk/apk-verification.json
       - uses: actions/upload-artifact@v4
         with:
           name: MennyiMent-4.0-Android-REVIEW

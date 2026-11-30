@@ -69,6 +69,7 @@ class UniverseScene extends StatefulWidget {
     required this.onCharacter,
     this.night = true,
     this.reaction = 0,
+    this.decorated = false,
   });
 
   final UniversePlace place;
@@ -77,6 +78,7 @@ class UniverseScene extends StatefulWidget {
   final VoidCallback onCharacter;
   final bool night;
   final int reaction;
+  final bool decorated;
 
   @override
   State<UniverseScene> createState() => _UniverseSceneState();
@@ -106,8 +108,9 @@ class _UniverseSceneState extends State<UniverseScene>
   @override
   void didUpdateWidget(UniverseScene oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_motion && oldWidget.reaction != widget.reaction)
+    if (_motion && oldWidget.reaction != widget.reaction) {
       _pulse.forward(from: 0);
+    }
   }
 
   @override
@@ -130,6 +133,12 @@ class _UniverseSceneState extends State<UniverseScene>
           Positioned.fill(
             child: CustomPaint(painter: UniverseBackdrop(place, night: night)),
           ),
+          if (widget.decorated)
+            PositionedDirectional(
+              end: 30,
+              top: 74,
+              child: Icon(Icons.auto_awesome, color: accent, size: 34),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             child: Column(
@@ -146,6 +155,9 @@ class _UniverseSceneState extends State<UniverseScene>
                 Semantics(
                   label: hu ? 'Menti megszólítása' : 'Talk to Menti',
                   button: true,
+                  container: true,
+                  onTap: widget.onCharacter,
+                  excludeSemantics: true,
                   child: InkWell(
                     key: const ValueKey('universe-character-tap'),
                     borderRadius: BorderRadius.circular(32),

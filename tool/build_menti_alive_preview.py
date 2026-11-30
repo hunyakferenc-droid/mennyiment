@@ -18,6 +18,7 @@ except ValueError as error:raise SystemExit(str(error))
 resolved_flutter=shutil.which(a.flutter)
 if resolved_flutter is None:raise SystemExit('Flutter SDK not found. Add Flutter bin to PATH or use --flutter; the ready Web ZIP needs no SDK or Python.')
 a.flutter=resolved_flutter
+build_env={k:v for k,v in os.environ.items() if not k.startswith("MENNYIMENT_")}
 a.output=a.output.resolve()
 if a.output.exists() and any(a.output.iterdir()):raise SystemExit('Output must be empty; existing files are preserved.')
 source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
@@ -39,18 +40,18 @@ with tempfile.TemporaryDirectory(prefix='mennyiment-alive-review-')as directory:
  text=text.split('  assets:\n',1)[0]+'  assets:\n'+''.join('    - '+x+'\n'for x in review_assets)
  pubspec.write_text(text,encoding='utf-8')
  prepare_review_android(work, studio=a.studio or a.home, home=a.home)
- subprocess.run([a.flutter,'pub','get'],cwd=work,check=True)
+ subprocess.run([a.flutter,'pub','get'],cwd=work,env=build_env,check=True)
  universe=['--dart-define=MENTI_UNIVERSE_REVIEW=true'] if a.universe else []
  if a.device:
   if a.platform!='apk': raise SystemExit('Device integration requires apk platform')
   defines=['--dart-define=MENTI_DAILY_REVIEW=true'] if a.daily else []
-  subprocess.run([a.flutter,'test',(a.integration_test or ('integration_test/menti_home_review_test.dart' if a.home else 'integration_test/menti_beta_review_test.dart')),'-d',a.device,'--dart-define=MENTI_ALIVE_REVIEW=true',*defines,*universe,'--no-pub','--no-uninstall','--reporter','expanded'],cwd=work,check=True)
+  subprocess.run([a.flutter,'test',(a.integration_test or ('integration_test/menti_home_review_test.dart' if a.home else 'integration_test/menti_beta_review_test.dart')),'-d',a.device,'--dart-define=MENTI_ALIVE_REVIEW=true',*defines,*universe,'--no-pub','--no-uninstall','--reporter','expanded'],cwd=work,env=build_env,check=True)
   raise SystemExit(0)
  command=[a.flutter,'build',a.platform,'--target',('tool/menti_home_review.dart' if a.home else 'tool/menti_animation_studio.dart' if a.studio else 'tool/menti_alive_preview.dart'),'--dart-define=MENTI_ALIVE_REVIEW=true','--no-pub']
  command.extend(universe)
  if a.daily: command.append('--dart-define=MENTI_DAILY_REVIEW=true')
  command+=['--no-web-resources-cdn','--no-wasm-dry-run']if a.platform=='web'else['--debug']
- subprocess.run(command,cwd=work,check=True)
+ subprocess.run(command,cwd=work,env=build_env,check=True)
  a.output.mkdir(parents=True,exist_ok=True)
  built=work/('build/web'if a.platform=='web'else'build/app/outputs/flutter-apk')
  if a.platform=='web':
@@ -60,5 +61,7 @@ with tempfile.TemporaryDirectory(prefix='mennyiment-alive-review-')as directory:
   shutil.copyfile(built/'app-debug.apk',a.output/'app-debug.apk')
   (a.output/'app-debug.apk.sha256').write_text(hashlib.sha256((a.output/'app-debug.apk').read_bytes()).hexdigest()+'  app-debug.apk\n')
  shutil.copyfile(work/('docs/menti-universe/atadas-hu.md' if a.universe else 'docs/play-3.3/kiprobalas-hu.md' if a.home else 'docs/menti-animation-studio/kiprobalas-hu.md' if a.studio else 'docs/menti-beta/kiprobalas-hu.md'),a.output/'OLVASDEL-REVIEW.txt')
+ if a.universe:
+  shutil.copytree(work/'docs/menti-universe',a.output/'utmutatok')
  (a.output/'build-info.txt').write_text(f'source_commit={source}\nversion={version}\nvariant={"universe-review" if a.universe else "home-review" if a.home else "developer-preview"}\napplication_id=com.example.mennyiment.review\napproved_media=0\nreview_media={len(catalog["clips"])}\nurl=http://127.0.0.1:7357\n')
 print('Isolated developer preview built:',a.output)
