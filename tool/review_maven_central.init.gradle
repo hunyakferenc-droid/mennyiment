@@ -20,6 +20,10 @@ gradle.beforeSettings { settings ->
     addCentralMirror(settings.dependencyResolutionManagement.repositories)
 }
 
+gradle.beforeProject { project ->
+    addCentralMirror(project.buildscript.repositories)
+}
+
 gradle.settingsEvaluated { settings ->
     if (settings.dependencyResolutionManagement.repositoriesMode.get().name() != "FAIL_ON_PROJECT_REPOS") {
         gradle.beforeProject { project ->

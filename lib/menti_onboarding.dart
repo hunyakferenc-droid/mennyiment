@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -15,6 +17,8 @@ import 'menti_identity/menti_identity_controller.dart';
 
 /// Explicit age declaration for all installs; existing profiles bypass creation.
 /// The completion flag is written only after the character save succeeds.
+const identityStarterGoalKey = 'mennyiment_identity_starter_goal_v1';
+
 class MentiStartGate extends StatefulWidget {
   const MentiStartGate({super.key, required this.child, this.onRestored});
   final Widget child;
@@ -28,10 +32,12 @@ class _MentiStartGateState extends State<MentiStartGate> {
   String _lookId = 'boy-base-v1';
   bool? _adult;
   bool _busy = false, _failed = false;
+  final _goal = TextEditingController();
   final _name = TextEditingController(text: 'Menti');
   final _scroll = ScrollController();
   @override
   void dispose() {
+    _goal.dispose();
     _name.dispose();
     _scroll.dispose();
     super.dispose();
@@ -60,6 +66,21 @@ class _MentiStartGateState extends State<MentiStartGate> {
             collection.selection.copyWith(active: true, lookId: _lookId),
           );
         }
+      }
+    }
+    if (ok &&
+        !access.existing &&
+        _adult == true &&
+        _goal.text.trim().isNotEmpty) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (prefs.containsKey('__mennyiment_restore_rollback_v1')) {
+          throw StateError('Restore is active');
+        }
+        ok = await prefs.setString(identityStarterGoalKey, _goal.text.trim());
+        if (!ok) await prefs.reload();
+      } catch (_) {
+        ok = false;
       }
     }
     if (ok) ok = await access.finish(isAdult: _adult!);
@@ -241,6 +262,13 @@ class _MentiStartGateState extends State<MentiStartGate> {
                   const SizedBox(height: 12),
                   if (_step == 0) ...[
                     Text(s.startWelcome),
+                    const SizedBox(height: 8),
+                    Text(
+                      s.localeName == 'hu'
+                          ? 'Több mint egy italnapló. Egy jobb élet kezdete.'
+                          : 'More than a drinks diary. The start of a better life.',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 20),
                     Wrap(
                       spacing: 12,
@@ -420,6 +448,18 @@ class _MentiStartGateState extends State<MentiStartGate> {
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(labelText: s.startName),
                     ),
+                    if (_adult == true)
+                      TextField(
+                        key: const ValueKey('identity-start-goal'),
+                        controller: _goal,
+                        maxLength: 160,
+                        enabled: !_busy,
+                        decoration: InputDecoration(
+                          labelText: s.localeName == 'hu'
+                              ? 'Első saját cél (opcionális)'
+                              : 'First personal goal (optional)',
+                        ),
+                      ),
                   ],
                   if (_failed || access.failed || identity.error != null)
                     Padding(

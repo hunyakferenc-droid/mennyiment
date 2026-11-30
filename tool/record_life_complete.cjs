@@ -156,6 +156,44 @@ async function timingWithoutRecorder(browser, origin, fixture, size) {
   }
 }
 
+async function identityRoutes(page) {
+  await tap(page, 'Kiadás rögzítése');
+  await type(page, /Megnevezés/, 'Szinhazjegy');
+  await type(page, /Összeg/, '4800');
+  await tap(page, 'Mentés');
+  await page.getByText('Szinhazjegy', {exact: true}).first().waitFor();
+  await shot(page, 'hu-penzugy');
+  await page.waitForTimeout(3300);
+  await tap(page, 'Vissza');
+
+  await tap(page, 'Hétvégi terv');
+  await tap(page, 'Terv szerkesztése');
+  await type(page, /Saját cél/, 'Mozi baratokkal');
+  await type(page, /Tervezett keret/, '12000');
+  await tap(page, 'Mentés');
+  await tap(page, 'Szombat');
+  await page.waitForTimeout(2700);
+  await tap(page, 'Vasárnap');
+  await shot(page, 'hu-hetvege');
+  await page.waitForTimeout(2700);
+  await tap(page, 'Vissza');
+
+  await tap(page, /Tükör · Menti Studio/);
+  await shot(page, 'hu-studio');
+  await page.waitForTimeout(3600);
+  await tap(page, 'Vissza');
+
+  await tap(page, 'Világ');
+  await tap(page, /Menti Club/);
+  await tap(page, /A foglalás/);
+  await tap(page, 'Piknik a téren');
+  await shot(page, 'hu-tortenet');
+  await page.waitForTimeout(5000);
+  await tap(page, 'Vissza');
+  await tap(page, 'Vissza');
+  await tap(page, 'Otthon');
+}
+
 async function demonstrate(page) {
   // Mouse first, before enabling the OS-preferred reduced-motion semantics.
   await page.waitForFunction(() => [...document.querySelectorAll('video')]
@@ -183,6 +221,9 @@ async function demonstrate(page) {
 
   await tap(page, /Beszélgetés a kanapén/);
   await tap(page, 'Játékötlet');
+  await tap(page, 'Élethelyzet');
+  await tap(page, 'Pénteki terv');
+  await page.waitForTimeout(2200);
   await tap(page, /Hang, stílus és emlékezet/);
   await tap(page, /Rendszerhangos felolvasás/);
   await tap(page, 'Rögzített hangminta');
@@ -203,9 +244,11 @@ async function demonstrate(page) {
   await shot(page, 'szemelyes-cel');
   await tap(page, 'Vissza');
 
+  await identityRoutes(page);
   await tap(page, 'Játék');
   await tap(page, 'Játék indítása');
   await tap(page, 'Gyakorlás');
+  await tap(page, 'Tükörmód');
   await tap(page, 'Minta lejátszása');
   await shot(page, 'ritmus');
   await tap(page, 'Mehet');
@@ -268,7 +311,7 @@ async function demonstrate(page) {
     const audioOffset = (Date.now() - started) / 1000;
     await page.evaluate(() => window.completeAudio.start());
     const timing = await demonstrate(page);
-    const remaining = 124000 - (Date.now() - started);
+    const remaining = 185000 - (Date.now() - started);
     if (remaining > 0) {
       await tap(page, 'Új menet');
       await page.waitForTimeout(remaining);
@@ -277,6 +320,8 @@ async function demonstrate(page) {
     assert.equal(observed[pref('drinks_v1')], fixture[pref('drinks_v1')]);
     assert.match(observed[pref('life_complete_room_v1')], /starLamp/);
     assert.match(observed[pref('savings_goals_v1')], /65000/);
+    assert.match(observed[pref('identity_ledger_v1')], /4800/);
+    assert.match(observed[pref('identity_stories_v1')], /bench/);
     assert.deepEqual(errors, []);
     const audio = await page.evaluate(() => window.completeAudio.stop());
     assert(audio.sounds.includes('voice-hu.mp4'), 'The real bundled voice sample must play');
@@ -284,7 +329,7 @@ async function demonstrate(page) {
     const silent = await page.video().path();
     await context.close();
     const sound = path.join(out, 'demo-audio.webm');
-    const demo = path.join(out, 'MennyiMent-4.1.1-vagatlan.webm');
+    const demo = path.join(out, 'MennyiMent-5.0-vagatlan.webm');
     fs.writeFileSync(sound, Buffer.from(audio.bytes, 'base64'));
     const merged = spawnSync(process.env.MENTI_FFMPEG || 'ffmpeg', [
       '-v', 'error', '-y', '-i', silent, '-itsoffset', String(audioOffset),
@@ -294,7 +339,7 @@ async function demonstrate(page) {
     const duration = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration',
       '-of', 'default=noprint_wrappers=1:nokey=1', demo], {encoding: 'utf8'});
     const durationSeconds = Number(duration.stdout.trim());
-    assert(durationSeconds >= 120, 'The uncut application demo must last at least two minutes');
+    assert(durationSeconds >= 180 && durationSeconds <= 300, 'The uncut application demo must last between three and five minutes');
     fs.unlinkSync(silent);
     fs.unlinkSync(sound);
     const proof = {
@@ -311,7 +356,7 @@ async function demonstrate(page) {
       fs.writeFileSync(path.join(out, 'complete-frames-comparison.json'), JSON.stringify({
         browser: browser.version(), platform: process.platform,
         measurement: 'Same viewport and runner, steady requestAnimationFrame sampling during Star Run without video recording',
-        '4.1.0': before, '4.1.1': after,
+        '4.1.1': before, '5.0.0': after,
       }, null, 2));
     }
   } catch (error) {

@@ -2,7 +2,7 @@ name: mennyiment
 description: "MennyiMent? – személyes Menti és tudatos szokáskövetés."
 publish_to: 'none'
 
-version: 4.1.1+56
+version: 5.0.0+57
 
 environment:
   sdk: ^3.13.5
@@ -56,6 +56,7 @@ flutter:
     - assets/life_complete/decor/
     - assets/life_complete/audio/
     - assets/life_complete/star-run.webp
+    - assets/life_identity/
     - assets/menti_life/catalog.json
     - assets/images/menti_complete/
     - assets/images/menti_complete/thumbs/

@@ -5,6 +5,7 @@ import 'package:video_player/video_player.dart';
 
 import 'app_language.dart';
 import 'menti_companion_backend.dart';
+import 'menti50_dialogue.dart';
 import 'menti_identity/menti_avatar_renderer.dart';
 import 'menti_life_dialogue.dart';
 import 'menti_life_stage.dart';
@@ -36,6 +37,7 @@ class _MentiLifeChatState extends State<MentiLifeChat>
   final _topics = <LifeTopic>{};
   final _notes = <String>[];
   late final Future<LifeDialogue> _dialogue = LifeDialogue.load();
+  late final Future<IdentityDialogue> _identity = IdentityDialogue.load();
   LifeProfile _profile = const LifeProfile();
   LifeTopic _topic = LifeTopic.mood;
   bool _profileReady = false;
@@ -136,6 +138,46 @@ class _MentiLifeChatState extends State<MentiLifeChat>
               : ' Your favourite is $preferredGame.')
         : '';
     _append('$reply$suffix', message: message.isEmpty ? null : message);
+  }
+
+  Future<void> _chooseSituation(bool hu) async {
+    final moment = await showModalBottomSheet<IdentityMoment>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          children: [
+            for (final item in IdentityMoment.values)
+              ListTile(
+                title: Text(item.label(hu)),
+                onTap: () => Navigator.pop(context, item),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || moment == null) return;
+    try {
+      final identity = await _identity;
+      if (!mounted) return;
+      _action = null;
+      _append(
+        identity.line(moment, _profile.tone, hu),
+        message: moment.label(hu),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              hu
+                  ? 'A helyi válaszok nem tölthetők be.'
+                  : 'Local replies could not load.',
+            ),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _remoteTurn(LifeDialogue dialogue, bool hu) async {
@@ -410,6 +452,15 @@ class _MentiLifeChatState extends State<MentiLifeChat>
                                       _send(state.data!, hu, topic: topic),
                                   child: Text(_label(topic, hu)),
                                 ),
+                              OutlinedButton(
+                                key: const ValueKey('identity-situations'),
+                                onPressed: _connecting
+                                    ? null
+                                    : () => _chooseSituation(hu),
+                                child: Text(
+                                  hu ? 'Élethelyzet' : 'Life situation',
+                                ),
+                              ),
                               if (_turns.isNotEmpty ||
                                   _profile.goal.isNotEmpty ||
                                   _profile.activity.isNotEmpty)

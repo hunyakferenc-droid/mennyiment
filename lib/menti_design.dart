@@ -6,6 +6,8 @@ abstract final class MentiDesign {
   static const surface = Color(0xFF21182B);
   static const orange = Color(0xFFFF9E2C);
   static const violet = Color(0xFFB58BE6);
+  static const brandGold = Color(0xFFFFCE86);
+  static const brandDeepViolet = Color(0xFF2C1744);
   static const mint = Color(0xFF76E4B8);
   static const pagePadding = 16.0;
   static const sectionGap = 12.0;
@@ -24,7 +26,7 @@ abstract final class MentiDesign {
           seedColor: violet,
           brightness: Brightness.dark,
         ).copyWith(
-          primary: const Color(0xFFFFC477),
+          primary: brandGold,
           onPrimary: const Color(0xFF2C1A06),
           secondary: violet,
           surface: surface,
