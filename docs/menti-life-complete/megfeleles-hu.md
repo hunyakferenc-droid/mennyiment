@@ -13,9 +13,9 @@
 | 9. Karakter- és médiaazonosság | Elkészült | A bázishoz mért karakterképek, megjelenéskatalógus, renderelő és forrásvideók egyeznek. Az új képek környezeti tárgyak. |
 | 10. Helyi társ és backend | Elkészült | Helyi beszélgetés, rendszerhangteszt és külön rögzített hangminta. A backend szerződését egy valódi helyi HTTP-teszt ellenőrzi. A futó REVIEW helyi konfigurációval indul. [Szerződés](backend-hu.md) |
 | 11. Nyolc REVIEW-klip | Tulajdonosi közreműködés | A technikai és képkockás vizsgálat elkészült. A tulajdonosi jogi, vizuális és alkalmazási helyre szóló döntés klipenként szükséges. [Klipjelentés](klip-jelentes-hu.md) |
-| 12. Regresszió, eszközök és képkockák | Az Actions bizonyítékában ellenőrizhető | Flutter, Android-emulátor, Windows Chrome, bázishoz kötött adat- és médiaegyezés, valamint legalább 60 másodperces Csillagfutam-minta böngészőben. A fej nélküli böngészőmérés módszere a bizonyíték JSON-ban szerepel. |
-| 13. Legalább két perc vágatlan felvétel | Az Actions bizonyítékában ellenőrizhető | Egyetlen valós alkalmazásmenet, eredeti videóképekkel és a lejátszott alkalmazáshanggal. Az otthon, reakciók, hang, dekoráció, napi esemény, cél és három játék látható. |
-| 14. ZIP, APK és dokumentáció | Az Actions bizonyítékában ellenőrizhető | Külön Windows- és Android-csomag, útmutatók és a 4.1/4.1.1 összehasonlító képernyőképek. |
+| 12. Regresszió, eszközök és képkockák | Részleges | 1295 Flutter-teszt, Windows Chrome, 12 mezős Android-frissítés, karakter- és médiaellenőrzés és 74 másodperces böngészős mérés átment. A kibővített natív játék- és célmenet ismételt próbája nyitott. [Ellenőrzés](ellenorzes-hu.md) |
+| 13. Legalább két perc vágatlan felvétel | Elkészült | Egyetlen valós alkalmazásmenet, eredeti videóképekkel és a lejátszott alkalmazáshanggal. Az otthon, reakciók, hang, dekoráció, napi esemény, cél és három játék látható. |
+| 14. ZIP, APK és dokumentáció | Elkészült | Külön Windows- és Android-csomag, útmutatók és a 4.1/4.1.1 összehasonlító képernyőképek. |
 | 15. Közvetlen Windows ZIP | Elkészült | Az Actions a kész mappát archiválja. Az `INDITAS.cmd` a gyökérben van. A munkafolyamat ellenőrzi a gyökérfájlt és a belső ZIP-fájlok hiányát. |
 | 16. Tételes táblázat | Elkészült | A jelen dokumentum követi mind a 16 pontot és jelzi a nyitott feladatokat. |
 
