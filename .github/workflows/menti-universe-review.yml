@@ -19,6 +19,8 @@ jobs:
   flutter:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      TZ: Europe/Budapest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,8 +58,32 @@ jobs:
           path: build/MennyiMent-4.0-Windows-REVIEW.zip
           if-no-files-found: error
 
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5882c1e9d3ed5187c8cb967892b2111501831a69
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+      - name: Compile the 3.8 comparison with the same Flutter SDK
+        run: |
+          flutter pub get
+          flutter build web --no-web-resources-cdn --no-wasm-dry-run
+          (cd build/web && zip -qr ../MennyiMent-3.8-comparison.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MennyiMent-3.8-comparison-input
+          path: build/MennyiMent-3.8-comparison.zip
+          if-no-files-found: error
+          retention-days: 2
+
   windows:
-    needs: web
+    needs: [web, baseline]
     runs-on: windows-2025
     timeout-minutes: 22
     env:
@@ -70,10 +96,16 @@ jobs:
         with:
           name: MennyiMent-4.0-Windows-REVIEW
           path: build/download
+      - uses: actions/download-artifact@v4
+        with:
+          name: MennyiMent-3.8-comparison-input
+          path: build/baseline-download
       - name: Test ZIP launcher, languages, offline and video in Chrome
         shell: powershell
         run: |
           Expand-Archive -LiteralPath 'build/download/MennyiMent-4.0-Windows-REVIEW.zip' -DestinationPath 'build/extracted'
+          Expand-Archive -LiteralPath 'build/baseline-download/MennyiMent-3.8-comparison.zip' -DestinationPath 'build/baseline'
+          $env:MENTI_BASELINE_URL = 'http://127.0.0.1:7358'
           $env:CHROME_BIN = Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
           npm install --prefix "$env:RUNNER_TEMP/menti-playwright" playwright@1.58.2
           if ($LASTEXITCODE -ne 0) { throw 'Playwright install failed' }
@@ -82,12 +114,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Recorder install failed' }
           $env:MENTI_EVIDENCE_DIR = Join-Path (Get-Location).Path 'build/windows-evidence'
           $server = Start-Process -FilePath 'cmd.exe' -ArgumentList '/d','/c','INDITAS.cmd' -WorkingDirectory (Join-Path (Get-Location).Path 'build/extracted') -PassThru
+          $baselineServer = Start-Process -FilePath 'python.exe' -ArgumentList '-m','http.server','7358','--bind','127.0.0.1' -WorkingDirectory (Join-Path (Get-Location).Path 'build/baseline') -PassThru
           try {
             $ready = $false
             for ($i = 0; $i -lt 120; $i++) {
               try {
                 $response = Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:7357/build-info.txt'
-                if ($response.Content.Contains($env:GITHUB_SHA)) { $ready = $true; break }
+                $old = Invoke-WebRequest -UseBasicParsing $env:MENTI_BASELINE_URL
+                if ($response.Content.Contains($env:GITHUB_SHA) -and $old.StatusCode -eq 200) { $ready = $true; break }
               } catch {}
               Start-Sleep -Milliseconds 500
             }
@@ -96,6 +130,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Universe Chrome check failed' }
           } finally {
             & taskkill.exe /PID $server.Id /T /F | Out-Null
+            & taskkill.exe /PID $baselineServer.Id /T /F | Out-Null
           }
       - uses: actions/upload-artifact@v4
         if: always()
