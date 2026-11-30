@@ -118,10 +118,11 @@ class _MentiStoriesPageState extends State<MentiStoriesPage> {
         builder: (_) => _StoryVisit(story: story, initial: saved),
       ),
     );
-    if (mounted)
+    if (mounted) {
       setState(() {
         _collection = _load();
       });
+    }
   }
 
   @override

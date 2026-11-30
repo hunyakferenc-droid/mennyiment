@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 
 from android33_device_ui import DeviceUI, REVIEW, adb, prefs, require_emulator
 
-BASE = '6ae39a5e51513ecd1469fe951bf1c6d70164da7a'
+BASE = 'aaf5b02858541a8806730d6648dcf6e80ce68269'
 ROOT = Path(__file__).resolve().parents[1]
 XML = 'shared_prefs/FlutterSharedPreferences.xml'
 

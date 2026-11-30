@@ -19,6 +19,12 @@ function control(page, name) {
 async function tap(page, name) {
   await semantics(page);
   const target = control(page, name);
+  if (name === 'Vissza') {
+    await target.waitFor({state: 'visible'});
+    await target.evaluate(button => button.click());
+    await page.waitForTimeout(500);
+    return;
+  }
   let box = (await target.count()) ? await target.boundingBox({timeout: 1200}) : null;
   if (!box || box.y + box.height / 2 < 0 || box.y + box.height / 2 >= page.viewportSize().height) {
     await reach(page, target);
@@ -190,6 +196,7 @@ async function identityRoutes(page) {
   await shot(page, 'hu-tortenet');
   await page.waitForTimeout(5000);
   await tap(page, 'Vissza');
+  await page.getByRole('heading', {name: 'Menti Történetek', exact: true}).waitFor();
   await tap(page, 'Vissza');
   await tap(page, 'Kezdőlap');
 }
