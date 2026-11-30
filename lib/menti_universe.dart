@@ -113,6 +113,7 @@ class _UniverseVisitState extends State<UniverseVisit> {
   final MentiCompanion _companion = const LocalMentiCompanion();
   CompanionPrompt _prompt = CompanionPrompt.greet;
   int _turn = 0, _lastLocalPresentation = 0;
+  String? _localReply;
   bool _lamp = false;
   bool _decorated = false;
   Timer? _time;
@@ -126,6 +127,7 @@ class _UniverseVisitState extends State<UniverseVisit> {
     if (widget.home) {
       _loadDecoration();
       _loadLife();
+      LifeProfile.changes.addListener(_loadTone);
       _time = Timer.periodic(
         const Duration(minutes: 1),
         (_) => setState(() {}),
@@ -136,17 +138,29 @@ class _UniverseVisitState extends State<UniverseVisit> {
   @override
   void dispose() {
     _time?.cancel();
+    if (widget.home) LifeProfile.changes.removeListener(_loadTone);
     super.dispose();
   }
 
   Future<void> _loadLife() async {
     try {
       final dialogue = await LifeDialogue.load();
-      final profile = await LifeProfile.read();
       if (!mounted) return;
+      setState(() => _dialogue = dialogue);
+      await _loadTone();
+    } catch (_) {
+      // The original greeting stays available when the asset cannot be read.
+    }
+  }
+
+  Future<void> _loadTone() async {
+    try {
+      final profile = await LifeProfile.read();
+      if (!mounted || _tone == profile.tone) return;
       setState(() {
-        _dialogue = dialogue;
         _tone = profile.tone;
+        _greetings.clear();
+        _localReply = null;
       });
     } catch (_) {
       // The original greeting stays available when preferences cannot be read.
@@ -165,10 +179,19 @@ class _UniverseVisitState extends State<UniverseVisit> {
 
   void _speak(CompanionPrompt prompt, MentiLifeReaction reaction) {
     final session = MentiAnimationScope.of(context);
+    final hu = appStrings(context).localeName == 'hu';
+    final topic = switch (prompt) {
+      CompanionPrompt.discover => LifeTopic.journey,
+      CompanionPrompt.celebrate => LifeTopic.result,
+      CompanionPrompt.encourage => LifeTopic.goal,
+      CompanionPrompt.touch || CompanionPrompt.pause => LifeTopic.mood,
+      _ => LifeTopic.returning,
+    };
     UniverseSoundScope.chimeOf(context)?.call();
     setState(() {
       _prompt = prompt;
       _turn++;
+      _localReply = _dialogue?.reply(topic, _tone, hu);
       _lastLocalPresentation = session?.home?.presentations ?? 0;
     });
     if (widget.home && prompt == CompanionPrompt.touch) {
@@ -219,7 +242,7 @@ class _UniverseVisitState extends State<UniverseVisit> {
         ? (hu
               ? 'Szia, itt ${widget.name}! Merre induljunk?'
               : 'Hi, ${widget.name} here! Where shall we go?')
-        : _companion.reply(_prompt, language: code, turn: _turn);
+        : _localReply ?? _companion.reply(_prompt, language: code, turn: _turn);
     final (object, label, prompt, reaction) = switch (place) {
       UniversePlace.home => (
         Icons.lightbulb_outline,

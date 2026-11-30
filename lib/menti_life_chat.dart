@@ -145,6 +145,10 @@ class _MentiLifeChatState extends State<MentiLifeChat>
           hu ? 'Utolsó mondataid:\n$notes' : 'Your recent notes:\n$notes',
         if (_profile.memory && _profile.goal.isNotEmpty)
           hu ? 'Mentett cél: ${_profile.goal}' : 'Saved goal: ${_profile.goal}',
+        if (_profile.memory && _profile.activity.isNotEmpty)
+          hu
+              ? 'Korábbi tevékenység: ${_profile.activity}'
+              : 'Past activity: ${_profile.activity}',
       ].join('\n'),
     );
   }
@@ -153,7 +157,13 @@ class _MentiLifeChatState extends State<MentiLifeChat>
     try {
       final ok = await widget.speech
           .say(line, hu ? 'hu' : 'en', _profile.volume)
-          .timeout(const Duration(seconds: 8), onTimeout: () => false);
+          .timeout(
+            const Duration(seconds: 8),
+            onTimeout: () {
+              unawaited(widget.speech.stop());
+              return false;
+            },
+          );
       if (mounted) setState(() => _voiceUnavailable = !ok);
     } catch (_) {
       if (mounted) setState(() => _voiceUnavailable = true);
@@ -331,33 +341,35 @@ class _MentiLifeChatState extends State<MentiLifeChat>
                                 LifeTopic.journey,
                                 LifeTopic.goal,
                               ])
-                                ActionChip(
-                                  label: Text(_label(topic, hu)),
+                                OutlinedButton(
                                   onPressed: () =>
                                       _send(state.data!, hu, topic: topic),
+                                  child: Text(_label(topic, hu)),
                                 ),
-                              if (_turns.isNotEmpty)
-                                ActionChip(
-                                  label: Text(hu ? 'Összefoglaló' : 'Recap'),
+                              if (_turns.isNotEmpty ||
+                                  _profile.goal.isNotEmpty ||
+                                  _profile.activity.isNotEmpty)
+                                OutlinedButton(
                                   onPressed: () => _recap(hu),
+                                  child: Text(hu ? 'Összefoglaló' : 'Recap'),
                                 ),
                               if (_topic == LifeTopic.play)
-                                ActionChip(
-                                  label: Text(
+                                OutlinedButton(
+                                  onPressed: () => _leave(widget.onPlay),
+                                  child: Text(
                                     hu
                                         ? 'Játékterem megnyitása'
                                         : 'Open arcade',
                                   ),
-                                  onPressed: () => _leave(widget.onPlay),
                                 ),
                               if (_topic == LifeTopic.journey)
-                                ActionChip(
-                                  label: Text(
+                                OutlinedButton(
+                                  onPressed: () => _leave(widget.onJourney),
+                                  child: Text(
                                     hu
                                         ? 'Kalanderdő megnyitása'
                                         : 'Open Adventure Woods',
                                   ),
-                                  onPressed: () => _leave(widget.onJourney),
                                 ),
                             ],
                           ),
@@ -410,12 +422,16 @@ class _LifePreferencesState extends State<LifePreferences> {
   late var _favorite = widget.initial.favorite;
   late final _name = TextEditingController(text: widget.initial.nickname);
   late final _goal = TextEditingController(text: widget.initial.goal);
+  late final _activity = TextEditingController(text: widget.initial.activity);
+  late final _note = TextEditingController(text: widget.initial.note);
   bool _saving = false, _failed = false;
 
   @override
   void dispose() {
     _name.dispose();
     _goal.dispose();
+    _activity.dispose();
+    _note.dispose();
     super.dispose();
   }
 
@@ -433,6 +449,8 @@ class _LifePreferencesState extends State<LifePreferences> {
       nickname: _memory ? _name.text.trim() : '',
       goal: _memory ? _goal.text.trim() : '',
       favorite: _memory ? _favorite : '',
+      activity: _memory ? _activity.text.trim() : '',
+      note: _memory ? _note.text.trim() : '',
     );
     try {
       await profile.save();
@@ -541,6 +559,22 @@ class _LifePreferencesState extends State<LifePreferences> {
               maxLength: 200,
               decoration: InputDecoration(
                 labelText: hu ? 'Saját cél' : 'Personal goal',
+              ),
+            ),
+            TextField(
+              controller: _activity,
+              enabled: !_saving,
+              maxLength: 100,
+              decoration: InputDecoration(
+                labelText: hu ? 'Korábbi tevékenység' : 'Past activity',
+              ),
+            ),
+            TextField(
+              controller: _note,
+              enabled: !_saving,
+              maxLength: 240,
+              decoration: InputDecoration(
+                labelText: hu ? 'Saját feljegyzés' : 'Personal note',
               ),
             ),
             TextButton(

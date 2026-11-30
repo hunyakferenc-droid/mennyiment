@@ -21,7 +21,7 @@ async function tap(page, locator) {
   }
   assert(box);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForTimeout(380);
+  await page.waitForTimeout(440);
 }
 
 async function metrics(page) {
@@ -49,6 +49,7 @@ async function metrics(page) {
       const key = lang + '-' + family;
       const context = await browser.newContext({
         viewport: { width, height: 860 },
+        timezoneId: 'Europe/Budapest',
         reducedMotion: 'no-preference',
         ...(key === 'hu-boy' && process.env.MENTI_RECORD_VIDEO === '1'
           ? {recordVideo: {dir: output, size: {width: 420, height: 860}}} : {}),
@@ -106,8 +107,14 @@ async function metrics(page) {
       await tap(page, pet);
       await page.waitForTimeout(1800);
       const clips = [...initialMotion, ...await page.evaluate(() => window.mentiClips)];
-      await tap(page, role(page, 'button', hu ? 'Beszélgess Mentivel' : 'Chat with Menti'));
-      await tap(page, role(page, 'button', hu ? 'Játékötlet' : 'Game idea'));
+      await tap(page, role(page, 'button', hu ? 'Beszélgetés a kanapén' : 'Chat on the sofa'));
+      const gameIdea = role(page, 'button', hu ? 'Játékötlet' : 'Game idea');
+      try {
+        await tap(page, gameIdea);
+      } catch (error) {
+        await page.screenshot({path: path.join(output, key + '-chat-error.png')});
+        throw new Error(await page.locator('body').ariaSnapshot(), {cause: error});
+      }
       await page.screenshot({path: path.join(output, key + '-beszelgetes.png')});
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       await tap(page, role(page, 'tab', hu ? 'Világ' : 'World'));
@@ -141,7 +148,10 @@ async function metrics(page) {
         build,
         externalRequests, clips: [...new Set(clips.map(clip => clip.src.split('/').at(-1)))] });
       if (baseline) {
-        const before = await browser.newContext({ viewport: {width, height: 860} });
+        const before = await browser.newContext({
+          viewport: {width, height: 860},
+          timezoneId: 'Europe/Budapest',
+        });
         await before.addInitScript(values => {
           for (const [name, value] of Object.entries(values)) localStorage.setItem(name, value);
         }, fixture);

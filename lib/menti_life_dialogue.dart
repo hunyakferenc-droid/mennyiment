@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -113,13 +114,16 @@ class LifeProfile {
     this.nickname = '',
     this.favorite = '',
     this.goal = '',
+    this.activity = '',
+    this.note = '',
   });
 
   static const key = 'mennyiment_life_profile_v1';
+  static final changes = ValueNotifier(0);
   final LifeTone tone;
   final bool voice, memory;
   final double volume;
-  final String nickname, favorite, goal;
+  final String nickname, favorite, goal, activity, note;
 
   factory LifeProfile.decode(Object? value) {
     if (value == null) return const LifeProfile();
@@ -136,6 +140,8 @@ class LifeProfile {
     if (!volume.isFinite || volume < 0 || volume > 1) {
       throw const FormatException('Invalid Menti volume');
     }
+    final tone = LifeTone.values.where((tone) => tone.name == data['tone']);
+    if (tone.isEmpty) throw const FormatException('Invalid Menti tone');
     String field(String name, int limit) {
       final content = data[name] ?? '';
       if (content is! String || content.length > limit) {
@@ -145,13 +151,15 @@ class LifeProfile {
     }
 
     return LifeProfile(
-      tone: LifeTone.values.byName(data['tone'] as String),
+      tone: tone.single,
       voice: data['voice'] as bool,
       volume: volume,
       memory: data['memory'] as bool,
       nickname: field('nickname', 40),
       favorite: field('favorite', 24),
       goal: field('goal', 200),
+      activity: field('activity', 100),
+      note: field('note', 240),
     );
   }
 
@@ -168,11 +176,18 @@ class LifeProfile {
       'voice': voice,
       'volume': volume,
       'memory': memory,
-      if (memory) ...{'nickname': nickname, 'favorite': favorite, 'goal': goal},
+      if (memory) ...{
+        'nickname': nickname,
+        'favorite': favorite,
+        'goal': goal,
+        'activity': activity,
+        'note': note,
+      },
     });
     LifeProfile.decode(raw);
     if (!await prefs.setString(key, raw)) {
       throw StateError('Profile write failed');
     }
+    changes.value++;
   }
 }

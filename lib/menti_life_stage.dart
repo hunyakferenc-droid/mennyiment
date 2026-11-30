@@ -84,7 +84,13 @@ class _LifeStageState extends State<LifeStage>
       _pulse.reset();
       return;
     }
-    _idle = Timer.periodic(const Duration(seconds: 9), (_) {
+    _scheduleIdle();
+  }
+
+  void _scheduleIdle() {
+    _idle?.cancel();
+    if (!_motion || !widget.light.allowsIdleMotion) return;
+    _idle = Timer.periodic(Duration(seconds: widget.light.idleSeconds), (_) {
       if (mounted && (ModalRoute.isCurrentOf(context) ?? true)) {
         _pulse.forward(from: 0);
       }
@@ -94,6 +100,7 @@ class _LifeStageState extends State<LifeStage>
   @override
   void didUpdateWidget(LifeStage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.light != oldWidget.light) _scheduleIdle();
     if (_motion && widget.activity != oldWidget.activity) {
       _pulse.forward(from: 0);
     }
@@ -197,6 +204,10 @@ class _LifeStageState extends State<LifeStage>
                           : null,
                     ),
                   ),
+                if (home && widget.light == LifeDaylight.night)
+                  const IgnorePointer(
+                    child: CustomPaint(painter: _NightWindowStars()),
+                  ),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -290,6 +301,51 @@ class _LifeStageState extends State<LifeStage>
       ),
     );
   }
+}
+
+extension on LifeDaylight {
+  bool get allowsIdleMotion => this != LifeDaylight.night;
+  int get idleSeconds => this == LifeDaylight.evening ? 16 : 9;
+}
+
+class _NightWindowStars extends CustomPainter {
+  const _NightWindowStars();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Positions are on the glass of the original room illustration.
+    const image = Size(1050, 1400);
+    final scale = math.max(
+      size.width / image.width,
+      size.height / image.height,
+    );
+    final width = image.width * scale;
+    final height = image.height * scale;
+    final origin = Offset((size.width - width) / 2, (size.height - height) / 2);
+    const points = [
+      (.383, .112, .85),
+      (.440, .149, 1.20),
+      (.399, .177, .80),
+      (.359, .204, 1.25),
+      (.485, .209, .70),
+      (.422, .233, 1.10),
+      (.372, .271, .92),
+      (.447, .281, .73),
+      (.392, .307, .71),
+    ];
+    final glow = Paint()
+      ..color = const Color(0x8094aaff)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+    final star = Paint()..color = const Color(0xf5eef3ff);
+    for (final (x, y, radius) in points) {
+      final center = origin + Offset(width * x, height * y);
+      canvas.drawCircle(center, radius * 2, glow);
+      canvas.drawCircle(center, radius, star);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NightWindowStars oldDelegate) => false;
 }
 
 class _HotspotButton extends StatelessWidget {
