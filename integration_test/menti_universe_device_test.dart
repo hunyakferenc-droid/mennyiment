@@ -26,15 +26,25 @@ void main() {
 
     Future<void> tap(String key, {bool scroll = false}) async {
       final target = find.byKey(ValueKey(key));
-      if (scroll && target.hitTestable().evaluate().isEmpty) {
-        await t.scrollUntilVisible(
-          target,
-          150,
-          scrollable: find.byType(Scrollable).last,
-        );
+      if (scroll) {
+        final list = find.byType(Scrollable).first;
+        if (target.evaluate().isEmpty) {
+          final position = t.state<ScrollableState>(list).position;
+          position.jumpTo(position.minScrollExtent);
+          await t.pumpAndSettle();
+        }
+        if (target.evaluate().isEmpty) {
+          await t.scrollUntilVisible(target, 150, scrollable: list);
+        }
         await t.ensureVisible(target);
         await t.pumpAndSettle();
       }
+      for (var attempt = 0; attempt < 30; attempt++) {
+        final widget = target.evaluate().singleOrNull?.widget;
+        if (widget is! ButtonStyleButton || widget.onPressed != null) break;
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(target.hitTestable(), findsOneWidget, reason: 'Control $key');
       await t.tap(target);
       await t.pumpAndSettle();
     }
@@ -79,10 +89,14 @@ void main() {
     }
     expect(find.text('Result: 3 / 3'), findsOneWidget);
     await tap('mai-end-week', scroll: true);
+    expect(find.byKey(const ValueKey('nav-games')), findsOneWidget);
 
     await tap('mai-memory', scroll: true);
     await tap('memory-symbol-0', scroll: true);
-    await t.tap(find.byKey(const ValueKey('memory-start')));
+    final memoryStart = find.byKey(const ValueKey('memory-start'));
+    await t.ensureVisible(memoryStart);
+    await t.pump();
+    await t.tap(memoryStart);
     await t.pump();
     final pattern = <int>[];
     for (var i = 0; i < 3; i++) {

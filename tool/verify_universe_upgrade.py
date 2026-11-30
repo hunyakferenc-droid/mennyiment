@@ -14,6 +14,16 @@ ROOT = Path(__file__).resolve().parents[1]
 XML = 'shared_prefs/FlutterSharedPreferences.xml'
 
 
+def show_home(ui):
+    ui.start(REVIEW)
+    # On some cold CI boots the system launcher reports its own ANR over the
+    # running review app. Only dismiss this specific, unrelated process dialog.
+    if ui.nodes("Pixel Launcher isn't responding"):
+        print("Dismissing the emulator's Pixel Launcher dialog.", flush=True)
+        ui.click('Close app', top=False)
+    ui.visible('Menti’s home')
+
+
 def package_info():
     return adb('shell', 'dumpsys', 'package', REVIEW).decode()
 
@@ -100,16 +110,14 @@ def main():
             adb('install', baseline)
             assert 'versionName=4.0.0' in package_info()
             protected = seed_legacy()
-            ui.start(REVIEW)
-            ui.visible('Menti’s home')
+            show_home(ui)
             ui.screen('4.0-before')
             capture_performance(args.evidence, '4.0')
             ui.stop(REVIEW)
             before = prefs(REVIEW)
             adb('install', '-r', args.candidate.resolve())
             assert 'versionName=4.1.0' in package_info()
-            ui.start(REVIEW)
-            ui.visible('Menti’s home')
+            show_home(ui)
             ui.screen('4.1-after')
             capture_performance(args.evidence, '4.1')
             ui.stop(REVIEW)

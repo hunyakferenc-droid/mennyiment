@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: menti-life-41-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
