@@ -45,7 +45,7 @@ async function mediaImport(page) {
   await tap(page, role(page, 'button', /További műveletek/));
   const preview = role(page, 'menuitem', /Környezeti média előnézete/)
     .or(role(page, 'button', /Környezeti média előnézete/)).first();
-  await tap(page, preview);
+  await preview.evaluate(item => item.click());
   const pending = page.waitForEvent('filechooser');
   await tap(page, role(page, 'button', 'Helyi kép kiválasztása'));
   const chooser = await pending;
