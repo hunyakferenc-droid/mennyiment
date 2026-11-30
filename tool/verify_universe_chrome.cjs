@@ -41,6 +41,24 @@ async function capture(page, name) {
   await page.screenshot({path: path.join(output, name + '.png')});
 }
 
+async function mediaImport(page) {
+  await tap(page, role(page, 'button', /További műveletek/));
+  const preview = role(page, 'menuitem', /Környezeti média előnézete/)
+    .or(role(page, 'button', /Környezeti média előnézete/)).first();
+  await tap(page, preview);
+  const pending = page.waitForEvent('filechooser');
+  await tap(page, role(page, 'button', 'Helyi kép kiválasztása'));
+  const chooser = await pending;
+  await chooser.setFiles(path.resolve('assets/life/home.webp'));
+  await page.waitForFunction(() => /Helyi próbakép/.test(document.body.textContent) ||
+    [...document.querySelectorAll('flt-semantics')].some(item =>
+      (item.getAttribute('aria-label') || '').includes('Helyi próbakép')));
+  assert.match(await page.locator('body').ariaSnapshot(), /Helyi próbakép/);
+  await tap(page, role(page, 'button', 'Beépített kép visszaállítása'));
+  assert.match(await page.locator('body').ariaSnapshot(), /Beépített kép/);
+  await tap(page, role(page, 'button', 'Vissza'));
+}
+
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({
@@ -113,6 +131,7 @@ async function capture(page, name) {
       await tap(page, pet);
       await page.waitForTimeout(1800);
       const clips = [...initialMotion, ...await page.evaluate(() => window.mentiClips)];
+      if (key === 'hu-boy') await mediaImport(page);
       await tap(page, role(page, 'button', hu ? 'Beszélgetés a kanapén' : 'Chat on the sofa'));
       const gameIdea = role(page, 'button', hu ? 'Játékötlet' : 'Game idea');
       try {

@@ -30,10 +30,12 @@ jobs:
         with:
           flutter-version: '3.47.7'
           cache: true
+      - name: Install media verification tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Verify Flutter and preservation
         run: |
           git diff --check HEAD^ HEAD
-          git diff --exit-code --diff-filter=DMRT 218e9ddf39c47d77d3f5432ed0feed3200379d3a HEAD -- assets/images assets/menti_life lib/assets tool/menti_alive/review_assets tool/menti_animation_studio/review_assets ':(exclude)assets/menti_life/catalog.json'
+          git diff --exit-code --diff-filter=DMRT 218e9ddf39c47d77d3f5432ed0feed3200379d3a HEAD -- assets lib/assets tool/menti_alive/review_assets tool/menti_animation_studio/review_assets ':(exclude)assets/life/*.webp' ':(exclude)assets/menti_life/catalog.json'
           git diff --exit-code 218e9ddf39c47d77d3f5432ed0feed3200379d3a HEAD -- lib/menti_collection_catalog.dart lib/menti_collection_model.dart lib/menti_identity/menti_avatar_renderer.dart android/app/build.gradle.kts
           python3 tool/check_menti_life_media.py
           python3 tool/audit_life_complete_media.py build/media-technical-review.json
@@ -112,6 +114,10 @@ jobs:
           $env:PLAYWRIGHT_MODULE_PATH = "$env:RUNNER_TEMP/menti-playwright/node_modules/playwright"
           node "$env:PLAYWRIGHT_MODULE_PATH/cli.js" install ffmpeg
           if ($LASTEXITCODE -ne 0) { throw 'Recorder install failed' }
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'FFmpeg install failed' }
+          }
           $env:MENTI_EVIDENCE_DIR = Join-Path (Get-Location).Path 'build/windows-evidence'
           $server = Start-Process -FilePath 'cmd.exe' -ArgumentList '/d','/c','INDITAS.cmd' -WorkingDirectory (Join-Path (Get-Location).Path 'build/extracted') -PassThru
           $baselineServer = Start-Process -FilePath 'python.exe' -ArgumentList '-m','http.server','7358','--bind','127.0.0.1' -WorkingDirectory (Join-Path (Get-Location).Path 'build/baseline') -PassThru
@@ -128,6 +134,8 @@ jobs:
             if (!$ready) { throw 'The extracted launcher did not serve the expected commit' }
             node tool/verify_universe_chrome.cjs
             if ($LASTEXITCODE -ne 0) { throw 'Universe Chrome check failed' }
+            node tool/record_life_complete.cjs
+            if ($LASTEXITCODE -ne 0) { throw 'Complete review recording failed' }
           } finally {
             & taskkill.exe /PID $server.Id /T /F | Out-Null
             & taskkill.exe /PID $baselineServer.Id /T /F | Out-Null

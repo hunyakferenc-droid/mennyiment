@@ -4,9 +4,9 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
-/// Decodes locally, bounds the pixel allocation and strips the source metadata.
+/// Keeps a bounded, resized copy of the selected still without source metadata.
 Future<Uint8List?> pickLocalStill({
-  int edge = 420,
+  int edge = 320,
   int resultLimit = 420000,
 }) async {
   final file = await FilePicker.pickFile(
@@ -27,46 +27,33 @@ Future<Uint8List?> pickLocalStill({
     bytes.add(chunk);
   }
   final buffer = await ui.ImmutableBuffer.fromUint8List(bytes.takeBytes());
-  try {
-    final descriptor = await ui.ImageDescriptor.encoded(buffer);
-    try {
-      final maxDimension = descriptor.width > descriptor.height
-          ? descriptor.width
-          : descriptor.height;
-      if (maxDimension > 4096 ||
-          descriptor.width * descriptor.height > 12000000) {
+  final codec = await ui.instantiateImageCodecWithSize(
+    buffer,
+    getTargetSize: (width, height) {
+      final maxDimension = width > height ? width : height;
+      if (maxDimension > 4096 || width * height > 12000000) {
         throw const FormatException('Image dimensions too large');
       }
-      final codec = await descriptor.instantiateCodec(
-        targetWidth: (descriptor.width * edge / maxDimension).round().clamp(
-          1,
-          descriptor.width,
-        ),
-        targetHeight: (descriptor.height * edge / maxDimension).round().clamp(
-          1,
-          descriptor.height,
-        ),
+      return ui.TargetImageSize(
+        width: (width * edge / maxDimension).round().clamp(1, width),
+        height: (height * edge / maxDimension).round().clamp(1, height),
       );
-      try {
-        final frame = await codec.getNextFrame();
-        try {
-          final png = await frame.image.toByteData(
-            format: ui.ImageByteFormat.png,
-          );
-          if (png == null || png.lengthInBytes > resultLimit) {
-            throw const FormatException('Image output too large');
-          }
-          return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
-        } finally {
-          frame.image.dispose();
-        }
-      } finally {
-        codec.dispose();
+    },
+  );
+  try {
+    if (codec.frameCount != 1)
+      throw const FormatException('A still image is required');
+    final frame = await codec.getNextFrame();
+    try {
+      final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+      if (png == null || png.lengthInBytes > resultLimit) {
+        throw const FormatException('Image output too large');
       }
+      return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
     } finally {
-      descriptor.dispose();
+      frame.image.dispose();
     }
   } finally {
-    buffer.dispose();
+    codec.dispose();
   }
 }

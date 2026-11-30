@@ -108,6 +108,13 @@ class RoomEvent {
   String title(bool hungarian) => hungarian ? hu : en;
   String task(bool hungarian) => hungarian ? taskHu : taskEn;
 
+  String get scene => switch (activity) {
+    LifeActivity.woods => 'forest',
+    LifeActivity.park => 'observatory',
+    LifeActivity.games => 'arcade',
+    _ => 'home',
+  };
+
   static int indexOn(DateTime day) =>
       DateTime.utc(
         day.year,
@@ -534,6 +541,7 @@ class _RoomActivitiesPageState extends State<RoomActivitiesPage> {
           if (profile == null && !_failed)
             const Center(child: CircularProgressIndicator()),
           if (profile != null && widget.decorate) ...[
+            _ActivityLandscape(scene: 'home', decor: profile.decor.values),
             Text(
               hu
                   ? 'A kiválasztott tárgy az otthonodban jelenik meg.'
@@ -567,6 +575,7 @@ class _RoomActivitiesPageState extends State<RoomActivitiesPage> {
               ),
           ],
           if (profile != null && !widget.decorate) ...[
+            _ActivityLandscape(scene: event.scene),
             Row(
               children: [
                 Icon(event.activity.icon, size: 30),
@@ -610,4 +619,35 @@ class _RoomActivitiesPageState extends State<RoomActivitiesPage> {
       ),
     );
   }
+}
+
+class _ActivityLandscape extends StatelessWidget {
+  const _ActivityLandscape({required this.scene, this.decor = const []});
+  final String scene;
+  final Iterable<RoomDecor> decor;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(22),
+    child: SizedBox(
+      height: 184,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          LifeMediaImage(
+            scene,
+            asset: 'assets/life/$scene.webp',
+            alignment: scene == 'home'
+                ? const Alignment(0, -.26)
+                : Alignment.center,
+          ),
+          for (final item in decor)
+            Align(
+              alignment: item.slot.position,
+              child: item.image(height: item.slot == RoomSlot.rug ? 48 : 37),
+            ),
+        ],
+      ),
+    ),
+  );
 }

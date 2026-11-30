@@ -28,6 +28,10 @@ class LifeMediaPreview {
     } else {
       next[slot] = bytes;
     }
+    if (next.values.fold<int>(0, (total, bytes) => total + bytes.length) >
+        16000000) {
+      throw const FormatException('Preview memory budget exceeded');
+    }
     images.value = Map.unmodifiable(next);
   }
 }
@@ -93,7 +97,7 @@ class _LifeMediaPreviewPageState extends State<LifeMediaPreviewPage> {
     try {
       final bytes = await pickLocalStill(
         edge: slot.startsWith('decor:') ? 450 : 1300,
-        resultLimit: 2200000,
+        resultLimit: 6800000,
       );
       if (mounted && bytes != null) LifeMediaPreview.store(slot, bytes);
     } catch (_) {

@@ -10,4 +10,4 @@ A beszélgetés helyi témaválasztást és összefoglalót kínál. A hangbeál
 
 A Ritmusban lejátszható a hanggal és fénnyel jelzett minta. A gyakorlás időkorlát és rekordmentés nélkül működik. Az Emlékminta három szintjén a sorozat hosszabbodik és gyorsul. A játékhangok a már meglévő játékhang-beállítással némíthatók.
 
-A 56-os buildkód a REVIEW értéke. Play-fordítás előtt a tulajdonos ellenőrzi, hogy szabad-e. [Tulajdonosi Play-útmutató](../4.1/play-aab-hu.md)
+A 56-os buildkód a REVIEW értéke. Play-fordítás előtt a tulajdonos ellenőrzi, hogy szabad-e. [Tulajdonosi Play-útmutató](../menti-life-41/play-aab-hu.md)
