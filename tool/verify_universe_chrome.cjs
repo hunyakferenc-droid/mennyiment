@@ -153,6 +153,10 @@ async function mediaImport(page) {
       await tap(page, observatory);
       await capture(page, key + '-csillagpark');
       await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
+      await tap(page, role(page, 'button', hu ? /Menti Pénzügy/ : /Menti Finance/));
+      await capture(page, key + '-penzugy');
+      assert.match(await page.locator('body').ariaSnapshot(), hu ? /Ismert költés/ : /Known spending/);
+      await tap(page, role(page, 'button', hu ? 'Vissza' : 'Back'));
       await tap(page, role(page, 'tab', hu ? 'Játék' : 'Play'));
       await tap(page, role(page, 'button', hu ? /Csillagfutam/ : /Star Run/));
       const build = await (await page.request.get(url + '/build-info.txt')).text();

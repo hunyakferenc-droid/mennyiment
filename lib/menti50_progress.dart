@@ -58,7 +58,9 @@ class _MentiIdentityProgressPageState extends State<MentiIdentityProgressPage> {
           if (response.hasError) {
             return Center(
               child: TextButton(
-                onPressed: () => setState(() => _state = MentiXpStore.load()),
+                onPressed: () => setState(() {
+                  _state = MentiXpStore.load();
+                }),
                 child: Text(s.homeRetryProgress),
               ),
             );

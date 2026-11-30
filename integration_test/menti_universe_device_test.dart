@@ -120,8 +120,37 @@ void main() {
     expect(goal, findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
+    await tap('identity-add-expense', scroll: true);
+    await t.enterText(
+      find.byKey(const ValueKey('identity-expense-name')),
+      'Native cinema',
+    );
+    await t.enterText(
+      find.byKey(const ValueKey('identity-expense-amount')),
+      '3200',
+    );
+    await tap('identity-expense-save');
+    for (
+      var attempt = 0;
+      attempt < 30 && find.text('Native cinema').evaluate().isEmpty;
+      attempt++
+    ) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Native cinema'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+
     await tap('nav-world');
-    await tap('universe-place-observatory');
+    await tap('identity-open-club', scroll: true);
+    await tap('identity-story-bench', scroll: true);
+    await tap('identity-story-choice-1', scroll: true);
+    expect(find.textContaining('The sofa wins'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await tap('universe-place-observatory', scroll: true);
     await tap('universe-object', scroll: true);
     expect(find.textContaining('stars aren’t in a hurry'), findsOneWidget);
     await t.tap(find.byType(BackButton));
@@ -207,6 +236,14 @@ void main() {
     expect(
       prefs.getString('mennyiment_savings_goals_v1'),
       contains('Cabin trip'),
+    );
+    expect(
+      prefs.getString('mennyiment_identity_ledger_v1'),
+      contains('Native cinema'),
+    );
+    expect(
+      prefs.getString('mennyiment_identity_stories_v1'),
+      contains('"bench":1'),
     );
     expect(t.takeException(), isNull);
   });

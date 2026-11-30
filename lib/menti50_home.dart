@@ -60,7 +60,10 @@ class _MentiIdentityDashboardState extends State<MentiIdentityDashboard> {
   }
 
   void _refresh() {
-    if (mounted) setState(() => _snapshot = _load());
+    if (mounted)
+      setState(() {
+        _snapshot = _load();
+      });
   }
 
   Future<_HomeSnapshot> _load() async {

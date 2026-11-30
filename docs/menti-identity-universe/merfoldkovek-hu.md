@@ -5,7 +5,7 @@ A MennyiMent a saját Menti köré rendezi az italnaplót, a költéseket és a 
 | Terület | REVIEW állapot és folytatás |
 |---|---|
 | Márka és Otthon | Lila–arany alkalmazástéma, eredeti Menti, élő napszakos tér, közérzet, napi esemény, szint, hétvégi cél és gyors naplózás. |
-| Karakter | 210 magyar–angol reakciópár 14 kézzel választható élethelyzetben. A meglévő helyi stílus és egyszeri felolvasás elérhető. Automatikus szituációválasztás a támogatott új pénzügyi nézetekben tervezhető tovább a megfigyelt használat alapján. |
+| Karakter | 210 magyar–angol reakciópár 14 kézzel választható élethelyzetben. A meglévő helyi stílus és egyszeri felolvasás elérhető. A pénteki, szombati és vasárnapi költési nézet a helyzetéhez illő helyi választ mutatja. Más műveleteknél megmaradtak a meglévő karakterreakciók. |
 | Pénzügy | Valódi, menthető egyéb kiadás és hétvégi terv. Napi, heti és havi ismert összegek és összevetés. A 4.1.1 személyes megtakarítási céljai, saját képei és határidői megmaradtak. |
 | Studio | Valódi réteges előnézet, ruhatár, mentés és összeállítások. A nadrág és cipő önálló rétegeihez tulajdonosi forrásgrafika kell. A meglévő teljes ruhák tartalmazzák őket. |
 | Világ és történet | Régi helyszínek és 28 állomás, kiegészítve elérhető Studio, Finance, Fitness, Adventure és helyi Club útvonalakkal. A Club 12 története kétnyelvű, mindegyikhez két választás tartozik. |

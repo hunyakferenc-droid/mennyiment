@@ -118,7 +118,10 @@ class _MentiStoriesPageState extends State<MentiStoriesPage> {
         builder: (_) => _StoryVisit(story: story, initial: saved),
       ),
     );
-    if (mounted) setState(() => _collection = _load());
+    if (mounted)
+      setState(() {
+        _collection = _load();
+      });
   }
 
   @override
@@ -132,7 +135,9 @@ class _MentiStoriesPageState extends State<MentiStoriesPage> {
           if (state.hasError) {
             return Center(
               child: TextButton(
-                onPressed: () => setState(() => _collection = _load()),
+                onPressed: () => setState(() {
+                  _collection = _load();
+                }),
                 child: Text(hu ? 'Történetek újratöltése' : 'Reload stories'),
               ),
             );

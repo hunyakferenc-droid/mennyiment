@@ -161,7 +161,7 @@ async function identityRoutes(page) {
   await type(page, /Megnevezés/, 'Szinhazjegy');
   await type(page, /Összeg/, '4800');
   await tap(page, 'Mentés');
-  await page.getByText('Szinhazjegy', {exact: true}).first().waitFor();
+  await page.waitForFunction(key => localStorage.getItem(key)?.includes('Szinhazjegy'), pref('identity_ledger_v1'));
   await shot(page, 'hu-penzugy');
   await page.waitForTimeout(3300);
   await tap(page, 'Vissza');
@@ -191,7 +191,7 @@ async function identityRoutes(page) {
   await page.waitForTimeout(5000);
   await tap(page, 'Vissza');
   await tap(page, 'Vissza');
-  await tap(page, 'Otthon');
+  await tap(page, 'Kezdőlap');
 }
 
 async function demonstrate(page) {

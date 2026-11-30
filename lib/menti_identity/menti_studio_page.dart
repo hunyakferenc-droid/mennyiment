@@ -286,11 +286,11 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
                                 ),
                                 if (widget.layered && o.level > 1)
                                   Text(
-                                    o.level >= 15
+                                    o.level >= 5
                                         ? (s.localeName == 'hu'
                                               ? 'Legendás'
                                               : 'Legendary')
-                                        : o.level >= 6
+                                        : o.level >= 3
                                         ? (s.localeName == 'hu'
                                               ? 'Ritka'
                                               : 'Rare')
