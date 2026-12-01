@@ -195,29 +195,7 @@ jobs:
           arch: x86_64
           profile: pixel_4
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -no-snapshot
-          script: |
-            mkdir -p build/android-evidence
-            upgrade=0
-            python3 tool/verify_menti_identity_upgrade.py build/universe-apk/app-debug.apk build/android-evidence > build/android-evidence/upgrade.log 2>&1 || upgrade=$?
-            cat build/android-evidence/upgrade.log
-            adb shell svc wifi disable
-            adb shell svc data disable
-
-            run_native_tests() {
-              adb forward --remove-all
-              python3 tool/build_menti_alive_preview.py --home --universe --platform apk --output build/universe-device --device emulator-5554 --integration-test integration_test/menti_universe_device_test.dart
-            }
-            test_result=0
-            run_native_tests > build/android-evidence/emulator.log 2>&1 || test_result=$?
-            if [ "$test_result" -ne 0 ] && grep -q 'Failed to start Dart Development Service' build/android-evidence/emulator.log; then
-              mv build/android-evidence/emulator.log build/android-evidence/emulator-first-attempt.log
-              adb shell am force-stop com.example.mennyiment.review
-              test_result=0
-              run_native_tests > build/android-evidence/emulator.log 2>&1 || test_result=$?
-            fi
-            cat build/android-evidence/emulator.log
-            adb exec-out screencap -p > build/android-evidence/emulator.png
-            test "$upgrade" -eq 0 && test "$test_result" -eq 0
+          script: bash tool/verify_menti_identity_emulator.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
