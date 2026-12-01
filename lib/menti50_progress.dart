@@ -86,8 +86,8 @@ class _MentiIdentityProgressPageState extends State<MentiIdentityProgressPage> {
               ),
               Text(
                 hu
-                    ? 'XP jár a bejelentkezésért, a kalandokért, a kihívásokért és a minijátékokért. Az egyéb kiadás, a történetek és két játék naponta egyszer adnak XP-t.'
-                    : 'Check-ins, adventures, challenges and mini-games earn XP. Other expenses, stories and two games can each earn XP once a day.',
+                    ? 'A közérzeti bejelentkezés, a heti kihívások, az egyéb kiadások, a történetek és a minijátékok adnak XP-t. Egy tevékenységért naponta egyszer jár XP, a heti kihívásokért hetente egyszer.'
+                    : 'Earn XP for wellness check-ins, weekly challenges, other expenses, stories and mini-games. Each activity awards XP once per day, and weekly challenges once per week.',
               ),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,

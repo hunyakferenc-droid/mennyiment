@@ -60,7 +60,27 @@ void main() {
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
     await tap('room-decor', scroll: true);
+    const roomKey = 'mennyiment_life_complete_room_v1';
+    bool lampPlaced() =>
+        prefs.getString(roomKey)?.contains('"starLamp"') ?? false;
+    Future<void> checkLamp(bool expected) async {
+      for (var attempt = 0; attempt < 30; attempt++) {
+        await prefs.reload();
+        if (lampPlaced() == expected) break;
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(lampPlaced(), expected);
+      await t.pumpAndSettle();
+    }
+
+    await prefs.reload();
+    if (lampPlaced()) {
+      // The upgrade fixture can already have the lamp installed.
+      await tap('room-decor-star-lamp', scroll: true);
+      await checkLamp(false);
+    }
     await tap('room-decor-star-lamp', scroll: true);
+    await checkLamp(true);
     expect(find.text('In your room'), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
