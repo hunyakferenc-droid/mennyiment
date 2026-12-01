@@ -35,6 +35,18 @@ async function tap(page, name) {
   await page.waitForTimeout(420);
 }
 
+async function openRoute(page, name, title) {
+  await semantics(page);
+  const target = control(page, name);
+  if (!await target.count()) await reach(page, target);
+  await target.waitFor({state: 'visible'});
+  await target.evaluate(element => element.click());
+  if (title) {
+    await page.getByRole('heading', {name: title, exact: true}).waitFor();
+  }
+  await page.waitForTimeout(500);
+}
+
 async function see(page, name) {
   await control(page, name).waitFor({state: 'visible', timeout: 15000});
 }
@@ -196,16 +208,16 @@ async function identityRoutes(page) {
   await page.waitForTimeout(2600);
   await tap(page, 'Vissza');
 
-  await tap(page, 'Világ');
-  await tap(page, /Menti Club/);
-  await tap(page, /A foglalás/);
+  await openRoute(page, 'Világ');
+  await openRoute(page, /Menti Club/, 'Menti Történetek');
+  await openRoute(page, 'A foglalás', 'A foglalás');
   await tap(page, 'Piknik a téren');
   await shot(page, 'hu-tortenet');
   await page.waitForTimeout(5000);
   await tap(page, 'Vissza');
   await page.getByRole('heading', {name: 'Menti Történetek', exact: true}).waitFor();
   await tap(page, 'Vissza');
-  await tap(page, 'Kezdőlap');
+  await openRoute(page, 'Kezdőlap');
 }
 
 async function demonstrate(page) {

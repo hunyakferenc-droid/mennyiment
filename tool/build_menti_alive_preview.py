@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix='mennyiment-alive-review-')as directory:
  if a.device:
   if a.platform!='apk': raise SystemExit('Device integration requires apk platform')
   defines=['--dart-define=MENTI_DAILY_REVIEW=true'] if a.daily else []
-  subprocess.run([a.flutter,'test',(a.integration_test or ('integration_test/menti_home_review_test.dart' if a.home else 'integration_test/menti_beta_review_test.dart')),'-d',a.device,'--dart-define=MENTI_ALIVE_REVIEW=true',*defines,*universe,'--no-pub','--no-uninstall','--reporter','expanded'],cwd=work,env=build_env,check=True)
+  subprocess.run([a.flutter,'test',(a.integration_test or ('integration_test/menti_home_review_test.dart' if a.home else 'integration_test/menti_beta_review_test.dart')),'-d',a.device,'--dart-define=MENTI_ALIVE_REVIEW=true',*defines,*universe,'--no-pub','--no-uninstall','--no-dds','--reporter','expanded'],cwd=work,env=build_env,check=True)
   raise SystemExit(0)
  command=[a.flutter,'build',a.platform,'--target',('tool/menti_home_review.dart' if a.home else 'tool/menti_animation_studio.dart' if a.studio else 'tool/menti_alive_preview.dart'),'--dart-define=MENTI_ALIVE_REVIEW=true','--no-pub']
  command.extend(universe)
