@@ -4,7 +4,7 @@ A jelenetekhez használd a meglévő tulajdonosi Menti referenciafájlt. Őrizd 
 
 **Közös Higgsfield beállítás**
 “Preserve the exact attached Menti reference identity, orange body, original violet crown cap, original eye shapes and signature shoes, natural adult neon lounge art direction, soft dark violet key light and warm gold rim light, consistent perspective and clean silhouette. Keep fixed camera and framing unless specified. No new character, action text, logos, alcohol, face morphing, costume changes or extra limbs. Leave clean margins. Neutral hold at both ends.”
-Kelléknél ezt használd kiegészítésként: “Isolated wearable asset aligned to the original front full-body reference, transparent background, no cast background shadow, matching edges and color grade.”
+Kelléknél egészítsd ki a következő mondattal. “Isolated wearable asset aligned to the original front full-body reference, transparent background, no cast background shadow, matching edges and color grade.”
 
 | Prioritás, állapot | Jelenetspecifikus prompt | Fájl és kimenet |
 |---|---|---|
@@ -25,4 +25,4 @@ Kelléknél ezt használd kiegészítésként: “Isolated wearable asset aligne
 
 Minden videóhoz adj át azonos nevű, 720×720 WebP nyitóképet, kivágatlan mastert és a ruhához használt jóváhagyott referencia azonosítóját. Mobilra a H.264, yuv420p, fast-start MP4 egy könnyen ellenőrizhető szállítási formátum. Ne égess zenét a klipbe. A teljes karakter-, környezet- és kellékcsomag méretei a [4.1.1 média útmutatójában](../menti-life-complete/media-brief-hu.md) vannak.
 
-Beépítési sorrend: futtasd a technikai auditot, nézd meg az állókép és animáció közti vágást, ellenőrizd az első/utolsó képkockát, a magyar/angol felirat terét és a csökkentett mozgás útvonalát. Környezetet az Én menü Média előnézetében helyben lehet kipróbálni. A végleges csomagoláshoz használd a 4.1.1 médiaimportálót, pontos slot-azonosítóval és SHA-256-tal. Animációnál rögzítsd az állapotkódot, a szükséges képkivágást, a jogi referenciát és a tulajdonosi döntést a katalógus mellett. A nyolc meglévő REVIEW-klipre a [4.1.1 klipjelentés](../menti-life-complete/klip-jelentes-hu.md) vonatkozik. A fenti forrásgrafikák gyártási briefek.
+A beépítést a technikai audittal kezdd, nézd meg az állókép és animáció közti vágást, ellenőrizd az első/utolsó képkockát, a magyar/angol felirat terét és a csökkentett mozgás útvonalát. Környezetet az Én menü Média előnézetében helyben lehet kipróbálni. A végleges csomagoláshoz használd a 4.1.1 médiaimportálót, pontos slot-azonosítóval és SHA-256-tal. Animációnál rögzítsd az állapotkódot, a szükséges képkivágást, a jogi referenciát és a tulajdonosi döntést a katalógus mellett. A nyolc meglévő REVIEW-klipre a [4.1.1 klipjelentés](../menti-life-complete/klip-jelentes-hu.md) vonatkozik. A fenti forrásgrafikák gyártási briefek.

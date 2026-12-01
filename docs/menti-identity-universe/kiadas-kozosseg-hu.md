@@ -6,7 +6,7 @@ A helyi alkalmazás az alap. Később külön fióktár tartalmazhat véletlensz
 
 Külön táblák lehetnek a felhasználóknak, a meghívóknak, a klubtagságoknak, a kihívásoknak, a kifejezetten megosztott eredményeknek, a jelentéseknek és az ellenőrzött moderátori műveleteknek. A klub tagság és jogosultság alapján olvasható. A megosztható eredmény egy feloldás vagy eredmény önálló, ellenőrizhető leírása. Egy api-kérés engedélyezett mezőkészlettel ír adatot, a nyers alkoholnapló, a költéslista és a közérzeti dokumentumok mezői kívül esnek ezen. A fióktörlés visszavonja a hozzáféréseket, törli a profilhoz rendelt adatokat, eltávolítja a tagságot és ütemezi a mentésekből történő törlést. A helyi adatok külön kezelhetők.
 
-Kipróbálási sorrend: meghívó, tiltás, klub és jelentés privát körben. A nyílt hozzáféréshez moderálási felelős, adatkezelési tájékoztató, törlési folyamat és jogosultsági teszt szükséges. Az 5.0 Menti Club helyi történetek gyűjteménye.
+A privát próbában először a meghívót, majd a tiltást, a klubot és a jelentést ellenőrizd. A nyílt hozzáféréshez moderálási felelős, adatkezelési tájékoztató, törlési folyamat és jogosultsági teszt szükséges. Az 5.0 Menti Club helyi történetek gyűjteménye.
 
 ## Menti Plus lehetőség
 

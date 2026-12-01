@@ -5,7 +5,7 @@
 ## Kipróbálás
 
 1. Windows alatt bontsd ki a teljes REVIEW ZIP-et egy mappába. Indítsd el a gyökérben lévő INDITAS.cmd fájlt. A Chrome a helyi alkalmazást a 7357-es porton nyitja meg. Használat közben hagyd nyitva az indító ablakát.
-2. Androidon telepítsd az app-debug.apk fájlt. A csomagazonosító com.example.mennyiment.review. Egy korábbi REVIEW helyben frissíthető, ha az aláírókulcs egyezik. Ellenkező esetben először exportálj a régi példányból, majd a telepítés után importáld a mentést.
+2. Androidon telepítsd az app-debug.apk fájlt. A csomagazonosító com.example.mennyiment.review. A jelen átadásban lévő 4.1.1 és 5.0 APK tesztaláírása eltér. Exportálj a telepített példányból, majd az 5.0 telepítése után olvasd be a JSON-mentést. Azonos REVIEW-aláírással az emulátoros felültelepítés sikeres volt.
 3. Otthon használd a fő italnapló-gombot és a mellette lévő Kiadás rögzítése gombot. Az egyéb kiadás saját címmel, összeggel és dátummal kerül a helyi naplóba. A heti összesítő az ismert italárakat és az egyéb kiadásokat adja össze. A hiányzó árú bejegyzéseket külön jelzi.
 4. A Hétvégi terv pénteki nézetében állíts be opcionális célt és keretet. A szombati nézetből tölts ki közérzetet. Vasárnap nézd meg a heti és hétvégi költéseket, és nyisd meg a következő heti célokat.
 5. A falitükör nyitja a réteges Menti Studio szerkesztőt. Válassz ruhát, kiegészítőt vagy hátteret, nézd meg az előnézetet és mentsd el. A gyűjtemény ikon a teljes megjelenéseket nyitja meg. A mentett teljes összeállítás külön visszaválasztható.
