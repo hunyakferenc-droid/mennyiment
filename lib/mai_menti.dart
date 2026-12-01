@@ -1,3 +1,6 @@
+import 'menti50_progress.dart';
+import 'menti_design.dart';
+import 'menti_xp_store.dart';
 import 'menti_life_trail.dart';
 import 'menti_game_cue.dart';
 import 'menti_universe_scene.dart';
@@ -895,6 +898,7 @@ class _MaiRhythmState extends State<_MaiRhythm> with WidgetsBindingObserver {
   int? _lit;
   int _difficulty = 1;
   bool _practice = false;
+  bool _mirror = false;
   bool _missedBeat = false;
   bool _early = false;
 
@@ -975,7 +979,14 @@ class _MaiRhythmState extends State<_MaiRhythm> with WidgetsBindingObserver {
     }
     _beat?.cancel();
     setState(() {
-      game.press(action);
+      final match = _mirror
+          ? switch (action) {
+              RhythmAction.left => RhythmAction.right,
+              RhythmAction.right => RhythmAction.left,
+              RhythmAction.stretch => RhythmAction.stretch,
+            }
+          : action;
+      game.press(match);
       _feedback = game.phase == RhythmPhase.mistake
           ? s.rhythmMistake
           : (hu ? 'Találat!' : 'Correct!');
@@ -1101,6 +1112,53 @@ class _MaiRhythmState extends State<_MaiRhythm> with WidgetsBindingObserver {
                     ? null
                     : Duration(seconds: _secondsPerMove),
               ),
+            if (_mirror && !_ended)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: MentiDesign.violet),
+                    gradient: const LinearGradient(
+                      colors: [
+                        MentiDesign.brandDeepViolet,
+                        MentiDesign.canvas,
+                        MentiDesign.brandDeepViolet,
+                      ],
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: const [
+                            Icon(
+                              Icons.keyboard_double_arrow_left,
+                              color: MentiDesign.brandGold,
+                            ),
+                            Icon(Icons.swap_horiz, color: MentiDesign.violet),
+                            Icon(
+                              Icons.keyboard_double_arrow_right,
+                              color: MentiDesign.brandGold,
+                            ),
+                          ],
+                        ),
+                        Text(hu ? 'Tükörmód' : 'Mirror mode'),
+                        LinearProgressIndicator(
+                          value:
+                              (demo ? (lit ?? -1) + 1 : game.entered) /
+                              game.sequence.length,
+                          semanticsLabel: hu
+                              ? 'Jelek haladása'
+                              : 'Pattern progress',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             if (demo) ...[
               if (game.round == 1 && widget.adventureSave == null)
                 Wrap(
@@ -1119,6 +1177,14 @@ class _MaiRhythmState extends State<_MaiRhythm> with WidgetsBindingObserver {
                             : (_) => setState(() => _difficulty = index),
                       ),
                     FilterChip(
+                      key: const ValueKey('rhythm-mirror'),
+                      label: Text(hu ? 'Tükörmód' : 'Mirror mode'),
+                      selected: _mirror,
+                      onSelected: lit != null
+                          ? null
+                          : (value) => setState(() => _mirror = value),
+                    ),
+                    FilterChip(
                       key: const ValueKey('rhythm-practice'),
                       label: Text(hu ? 'Gyakorlás' : 'Practice'),
                       selected: _practice,
@@ -1127,6 +1193,12 @@ class _MaiRhythmState extends State<_MaiRhythm> with WidgetsBindingObserver {
                           : (v) => setState(() => _practice = v),
                     ),
                   ],
+                ),
+              if (_mirror)
+                Text(
+                  hu
+                      ? 'Tükörmód: a bal és jobb mozdulatot cseréld fel. A nyújtás marad.'
+                      : 'Mirror mode: swap left and right. Stretch stays the same.',
                 ),
               if (!_practice)
                 Text(
@@ -1235,6 +1307,8 @@ class _MaiRhythmState extends State<_MaiRhythm> with WidgetsBindingObserver {
               ),
             if (_ended) ...[
               Text(_best(hu, widget.record.record.best)),
+              if (game.completed > 0 && !_practice && !_saving && !_failed)
+                const IdentityXpButton(action: PositiveLifeAction.rhythm),
               if (!_saving && !_failed)
                 Text(
                   hu

@@ -91,6 +91,7 @@ class UniverseVisit extends StatefulWidget {
     this.roomObjects = const [],
     this.onChat,
     this.returning = false,
+    this.introduction,
   });
 
   final UniversePlace place;
@@ -101,6 +102,7 @@ class UniverseVisit extends StatefulWidget {
   final List<LifeHotspot> roomObjects;
   final VoidCallback? onChat;
   final bool returning;
+  final String? introduction;
 
   @override
   State<UniverseVisit> createState() => _UniverseVisitState();
@@ -313,6 +315,12 @@ class _UniverseVisitState extends State<UniverseVisit> {
     );
     return UniversePage(
       children: [
+        if (widget.introduction case final String introduction)
+          Text(
+            introduction,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.primary),
+          ),
         if (session == null)
           scene(caption)
         else

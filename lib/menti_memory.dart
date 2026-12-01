@@ -1,3 +1,5 @@
+import 'menti50_progress.dart';
+import 'menti_xp_store.dart';
 import 'menti_game_cue.dart';
 import 'menti_universe_scene.dart';
 import 'menti_universe_sound.dart';
@@ -303,6 +305,8 @@ class _MentiMemoryState extends State<MentiMemory> with WidgetsBindingObserver {
                     key: const ValueKey('memory-result'),
                   ),
                   Text('$_step / ${_pattern.length}'),
+                  if (_passed && !_saving && !_failed)
+                    const IdentityXpButton(action: PositiveLifeAction.memory),
                   if (_failed)
                     TextButton(
                       onPressed: () async {

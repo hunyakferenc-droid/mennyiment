@@ -413,9 +413,15 @@ class LifeArt extends StatelessWidget {
 }
 
 class LifeWorldMap extends StatelessWidget {
-  const LifeWorldMap({super.key, required this.open, required this.progress});
+  const LifeWorldMap({
+    super.key,
+    required this.open,
+    required this.progress,
+    this.destinations = const [],
+  });
   final void Function(UniversePlace) open;
   final int? progress;
+  final List<Widget> destinations;
 
   @override
   Widget build(BuildContext context) {
@@ -517,6 +523,7 @@ class LifeWorldMap extends StatelessWidget {
             ),
           ),
         ),
+        ...destinations,
       ],
     );
   }

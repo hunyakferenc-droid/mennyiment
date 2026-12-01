@@ -1,3 +1,8 @@
+import 'menti50_finance.dart';
+import 'menti50_home.dart';
+import 'menti50_progress.dart';
+import 'menti50_stories.dart';
+import 'menti_identity/menti_studio_page.dart';
 import 'menti_life_cinema.dart';
 import 'menti_life_chat.dart';
 import 'menti_life_stage.dart';
@@ -772,13 +777,14 @@ void updateMentiMessage(MentiMood mood) {
     if (mounted) setState(() => _dailyRevision++);
   }
 
-  void _openSavingsGoals() {
+  Future<void> _openSavingsGoals() async {
     if (!MentiAccessScope.adultOf(context)) return;
     if (isLoading || !_journalReady) return;
-    Navigator.push(context, MaterialPageRoute(
+    await Navigator.push(context, MaterialPageRoute(
       builder: (_) => SavingsGoalsPage(drinks: drinks.map((d) =>
         SavingsDrink(time: d.time, priceFt: d.priceFt)).toList()),
     ));
+    if (mounted) setState(() => _dailyRevision++);
   }
 
   Future<void> _openFinanceCenter() async {
@@ -821,6 +827,30 @@ void updateMentiMessage(MentiMood mood) {
       debugPrint('Menti-karakter betöltési hiba: $error');
     }
   }
+
+  Future<void> _openIdentityFinance({bool addFirst = false, bool weekend = false}) async {
+    await _checkExternalJournal();
+    if (!mounted || !MentiAccessScope.adultOf(context) || !_journalReady) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => _liveJournal(() => MentiFinance50(
+        drinks: drinks, addFirst: addFirst, weekend: weekend,
+        onCheckIn: _saveDailyReflection, onSavings: _openSavingsGoals,
+        onGoals: _openPersonalGoals, onStories: _openStories,
+      )),
+    ));
+  }
+
+  void _openStories() => Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => const MentiStoriesPage(),
+  ));
+
+  void _openStudio() => Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => const MentiStudioPage(layered: true),
+  ));
+
+  void _openIdentityProgress() => Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => const MentiIdentityProgressPage(),
+  ));
 
   Future<void> _openCharacterSetup() async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
@@ -1173,7 +1203,17 @@ void updateMentiMessage(MentiMood mood) {
     final page = switch (_universeTab) {
       1 => FutureBuilder<int?>(
         future: _mapProgress,
-        builder: (_, snapshot) => LifeWorldMap(open: _openUniversePlace, progress: snapshot.data),
+        builder: (_, snapshot) => LifeWorldMap(open: _openUniversePlace, progress: snapshot.data,
+          destinations: [
+            UniverseAction(icon: Icons.checkroom_outlined, title: 'Menti Studio', onTap: _openStudio),
+            if (adult) UniverseAction(icon: Icons.account_balance_wallet_outlined,
+              title: hu ? 'Menti Pénzügy' : 'Menti Finance', onTap: _journalReady ? _openIdentityFinance : null),
+            UniverseAction(key: const ValueKey('identity-open-club'), icon: Icons.menu_book_outlined, title: 'Menti Club',
+              subtitle: hu ? 'Történetek · offline' : 'Stories · offline', onTap: _openStories),
+            UniverseAction(icon: Icons.fitness_center, title: 'Menti Fitness',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MentiFitnessClub()))),
+            UniverseAction(icon: Icons.forest_outlined, title: 'Menti Adventure', onTap: _openAdventures),
+          ]),
       ),
       2 => UniversePage(children: [
         if (adult && _journalReady && _journalSnapshot != null)
@@ -1184,6 +1224,9 @@ void updateMentiMessage(MentiMood mood) {
         UniverseAction(icon: Icons.favorite_outline, title: s.adventureOpenWellbeing, onTap: _openWellbeingJournal),
         if (adult) ...[
           UniverseAction(icon: Icons.insights_outlined, title: s.statisticsNav, onTap: _journalReady ? _openStatistics : null),
+          UniverseAction(icon: Icons.payments_outlined,
+            title: hu ? 'Kiadások és célok' : 'Spending and goals',
+            onTap: _journalReady ? _openIdentityFinance : null),
           UniverseAction(icon: Icons.account_balance_wallet_outlined, title: s.financeCenter, onTap: _journalReady ? _openFinanceCenter : null),
           UniverseAction(key: const ValueKey('nav-insights'), icon: Icons.auto_graph, title: s.insights, onTap: _journalReady ? _openLifestyleInsights : null),
           UniverseAction(icon: Icons.savings_outlined, title: s.uiMySavingsGoals, onTap: _journalReady ? _openSavingsGoals : null),
@@ -1203,6 +1246,9 @@ void updateMentiMessage(MentiMood mood) {
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MentiFitnessClub()))),
       ]),
       4 => UniversePage(children: [
+        UniverseAction(icon: Icons.face_retouching_natural, title: 'Menti Studio', onTap: _openStudio),
+        UniverseAction(icon: Icons.verified_outlined, title: hu ? 'Szintek és jelvények' : 'Levels and badges',
+          onTap: _openIdentityProgress),
         UniverseAction(icon: Icons.checkroom_outlined, title: hu ? 'Ruhatár' : 'Wardrobe', onTap: _openCharacterSetup),
         UniverseAction(icon: Icons.auto_awesome, title: s.mentiProgress, onTap: _openMentiProgress),
         UniverseAction(key: const ValueKey('open-personal-hub'), icon: Icons.dashboard_outlined, title: s.hubTitle, onTap: _openPersonalHub),
@@ -1216,6 +1262,8 @@ void updateMentiMessage(MentiMood mood) {
         place: UniversePlace.home,
         home: true,
         returning: _homeReturns > 0,
+        introduction: hu ? 'Több mint egy italnapló. Egy jobb élet kezdete.'
+          : 'More than a drinks diary. The start of a better life.',
         onChat: _openLifeChat,
         roomObjects: [
           LifeHotspot('room-shelf', const Alignment(-.97, -.82), Icons.workspace_premium,
@@ -1228,6 +1276,8 @@ void updateMentiMessage(MentiMood mood) {
             hu ? 'Ajtó a világba' : 'Door to the world', () => _goTo(1)),
           LifeHotspot('room-wardrobe', const Alignment(.53, -.32), Icons.checkroom,
             hu ? 'Ruhásszekrény' : 'Wardrobe', _openCharacterSetup),
+          LifeHotspot('room-mirror', const Alignment(.94, -.55), Icons.face_retouching_natural,
+            hu ? 'Tükör · Menti Studio' : 'Mirror · Menti Studio', _openStudio),
           LifeHotspot('room-tv', const Alignment(.99, .04), Icons.tv,
             hu ? 'Televízió és jelenetek' : 'TV and scenes', _openRoomCinema),
           LifeHotspot('room-console', const Alignment(.70, .58), Icons.sports_esports,
@@ -1240,11 +1290,24 @@ void updateMentiMessage(MentiMood mood) {
         ],
         name: MentiIdentityScope.of(context)?.profile.name ?? _characterName,
         actions: [
-          if (adult) FilledButton.icon(
-            key: const ValueKey('home-primary-log'),
-            onPressed: _canWriteJournal ? _openDrinkPicker : null,
-            icon: const Icon(Icons.add),
-            label: Text(s.visualAdd),
+          if (adult) Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(
+              key: const ValueKey('home-primary-log'),
+              onPressed: _canWriteJournal ? _openDrinkPicker : null,
+              icon: const Icon(Icons.add), label: Text(s.visualAdd),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('identity-add-expense'),
+              onPressed: _journalReady ? () => _openIdentityFinance(addFirst: true) : null,
+              icon: const Icon(Icons.payments_outlined),
+              label: Text(hu ? 'Kiadás rögzítése' : 'Log an expense'),
+            ),
+          ]),
+          MentiIdentityDashboard(
+            drinks: drinks, adult: adult, refresh: _dailyRevision,
+            onDaily: _openRoomEvents, onProgress: _openIdentityProgress, onStudio: _openStudio,
+            onFinance: adult && _journalReady ? _openIdentityFinance : null,
+            onWeekend: adult && _journalReady ? () => _openIdentityFinance(weekend: true) : null,
           ),
           if (widget.offerIntro && experience != null && experience.ready && !experience.introSeen)
             UniverseAction(key: const ValueKey('open-intro-invite'), icon: Icons.waving_hand_outlined,

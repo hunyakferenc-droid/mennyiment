@@ -11,7 +11,8 @@ import 'menti_avatar_renderer.dart';
 import 'menti_identity_controller.dart';
 
 class MentiStudioPage extends StatefulWidget {
-  const MentiStudioPage({super.key, this.controller});
+  const MentiStudioPage({super.key, this.controller, this.layered = false});
+  final bool layered;
   final MentiIdentityController? controller;
   @override
   State<MentiStudioPage> createState() => _MentiStudioPageState();
@@ -57,7 +58,12 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
 
   Future<void> _save() async {
     if (_controller!.saving) return;
-    final ok = await _controller!.save();
+    final complete = widget.layered ? CompleteLookScope.of(context) : null;
+    var ok = await _controller!.save();
+    if (!mounted) return;
+    if (ok && complete?.selection.active == true) {
+      ok = await complete!.save(complete.selection.copyWith(active: false));
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -278,6 +284,28 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
                                   textAlign: TextAlign.center,
                                   style: Theme.of(context).textTheme.labelSmall,
                                 ),
+                                if (widget.layered && o.level > 1)
+                                  Text(
+                                    o.level >= 5
+                                        ? (s.localeName == 'hu'
+                                              ? 'Legendás'
+                                              : 'Legendary')
+                                        : o.level >= 3
+                                        ? (s.localeName == 'hu'
+                                              ? 'Ritka'
+                                              : 'Rare')
+                                        : (s.localeName == 'hu'
+                                              ? 'Különleges'
+                                              : 'Uncommon'),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        ),
+                                  ),
                                 SizedBox(
                                   height: 24,
                                   child: selected == o.id
@@ -327,7 +355,11 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   children: [
-                    MentiAvatarRenderer(profile: preset.profile, size: 96),
+                    MentiAvatarRenderer(
+                      profile: preset.profile,
+                      size: 96,
+                      respectCompleteLook: !widget.layered,
+                    ),
                     Text(
                       preset.name,
                       style: Theme.of(context).textTheme.titleMedium,
@@ -423,6 +455,7 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
                     child: Center(
                       child: MentiAvatarRenderer(
                         key: const ValueKey('studio-large-preview'),
+                        respectCompleteLook: !widget.layered,
                         profile: profile,
                         reaction: _tab == 4 ? profile.reaction.style : null,
                         size: math.min(
@@ -466,6 +499,7 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
                       fit: BoxFit.contain,
                       child: MentiAvatarRenderer(
                         key: const ValueKey('studio-live-preview'),
+                        respectCompleteLook: !widget.layered,
                         profile: profile,
                         reaction: _tab == 4 ? profile.reaction.style : null,
                         animate: false,
@@ -564,7 +598,9 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
   @override
   Widget build(BuildContext context) {
     final complete = CompleteLookScope.of(context);
-    if (complete?.ready == true && complete!.selection.active) {
+    if (!widget.layered &&
+        complete?.ready == true &&
+        complete!.selection.active) {
       _completePage = true;
     }
     if (_completePage) {
@@ -593,7 +629,10 @@ class _MentiStudioPageState extends State<MentiStudioPage> {
             appBar: AppBar(
               toolbarHeight:
                   56 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
-              title: Text(s.avatarStudio, maxLines: 2),
+              title: Text(
+                widget.layered ? 'Menti Studio' : s.avatarStudio,
+                maxLines: 2,
+              ),
               actions: [
                 if (CompleteLookScope.of(context) != null)
                   IconButton(

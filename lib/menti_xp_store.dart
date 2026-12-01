@@ -7,6 +7,16 @@ import 'dart:math' as math;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 
+enum PositiveLifeAction {
+  expense(4),
+  story(5),
+  rhythm(5),
+  memory(5);
+
+  const PositiveLifeAction(this.points);
+  final int points;
+}
+
 /// MennyiMent? 7.2 – egyetlen XP-forrás a kezdőlap és a fejlődési oldal számára.
 /// A migráció konzervatív: a két régi számláló maximumát őrzi meg,
 /// így nem ad kétszer XP-t a korábban mindkét helyen jelölt napokért.
@@ -219,6 +229,22 @@ class MentiXpStore {
         await _save(updated, milestoneFrom: current.xp);
         return updated;
       });
+
+  static Future<MentiXpState> completePositiveDay(
+    PositiveLifeAction action,
+    DateTime day,
+  ) => _serial(() async {
+    final current = await _load();
+    final event = '${dayKey(day.toLocal())}:identity-${action.name}';
+    if (current.completed.contains(event)) return current;
+    final updated = MentiXpState(
+      xp: current.xp + action.points,
+      days: current.days,
+      completed: {...current.completed, event},
+    );
+    await _save(updated, milestoneFrom: current.xp);
+    return updated;
+  });
 
   static Future<MentiXpState> completeWeekly(String id) => _serial(() async {
     final points = weeklyPoints[id];

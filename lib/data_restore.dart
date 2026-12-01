@@ -1,5 +1,7 @@
+import 'menti50_stories.dart';
 import 'menti_life_dialogue.dart' show LifeProfile;
 import 'menti_life_complete.dart' show RoomProgress;
+import 'menti50_finance.dart' show LifestyleLedger;
 import 'savings_goals.dart' show SavingsGoal, savingsGoalsKey;
 import 'menti_universe_sound.dart' show universeMuteKey, universeVolumeKey;
 import 'menti_star_run.dart' show starRunRecordKey;
@@ -248,6 +250,12 @@ void validateRestoreValue(String key, Object value) {
     'mennyiment_menti_rewards_v1'};
   if (key == LifeProfile.key) { LifeProfile.decode(value); return; }
   if (key == RoomProgress.key) { RoomProgress.decode(value); return; }
+  if (key == StoryHistory.key) { StoryHistory.decode(value); return; }
+  if (key == 'mennyiment_identity_starter_goal_v1') {
+    require(value is String && value.length <= 160);
+    return;
+  }
+  if (key == LifestyleLedger.key) { LifestyleLedger.decode(value); return; }
   if (key == savingsGoalsKey) { SavingsGoal.decode(value); return; }
   if (key == universeVolumeKey) { require(value is double && value >= 0 && value <= 1); return; }
   const bools = {universeMuteKey, 'mennyiment_reduce_motion_v1', 'mennyiment_character_setup_complete_v1'};
